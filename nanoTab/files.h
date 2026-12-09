@@ -32,11 +32,11 @@ static String nextName(const char *ext) {
 }
 
 static String saveS1P() {
-  if (!sdOk) return "microSD non trovata";
-  if (swLast.n < 2) return "Nessuna misura da salvare";
+  if (!sdOk) return TR("microSD non trovata", "microSD not found");
+  if (swLast.n < 2) return TR("Nessuna misura da salvare", "No measurement to save");
   String name = nextName("s1p");
   File f = SD.open(name, FILE_WRITE);
-  if (!f) return "Errore di scrittura";
+  if (!f) return TR("Errore di scrittura", "Write error");
   f.println("! nanoTab " FW_VERSION " - IU1OLR");
   f.println("# Hz S RI R 50");
   char b[64];
@@ -45,15 +45,15 @@ static String saveS1P() {
     f.println(b);
   }
   f.close();
-  return "Salvato " + name;
+  return String(TR("Salvato ", "Saved ")) + name;
 }
 
 static String saveCSV() {
-  if (!sdOk) return "microSD non trovata";
-  if (swLast.n < 2) return "Nessuna misura da salvare";
+  if (!sdOk) return TR("microSD non trovata", "microSD not found");
+  if (swLast.n < 2) return TR("Nessuna misura da salvare", "No measurement to save");
   String name = nextName("csv");
   File f = SD.open(name, FILE_WRITE);
-  if (!f) return "Errore di scrittura";
+  if (!f) return TR("Errore di scrittura", "Write error");
   f.println("freq_hz;re;im;swr;r_ohm;x_ohm;rl_db");
   char b[128];
   for (int i = 0; i < swLast.n; i++) {
@@ -63,18 +63,18 @@ static String saveCSV() {
     f.println(b);
   }
   f.close();
-  return "Salvato " + name;
+  return String(TR("Salvato ", "Saved ")) + name;
 }
 
 // foto dello schermo dal buffer della tela (RGB565) -> BMP 24 bit
 static String saveBMP() {
-  if (!sdOk) return "microSD non trovata";
+  if (!sdOk) return TR("microSD non trovata", "microSD not found");
   String name = nextName("bmp");
   int W = cv.width(), H = cv.height();
   uint16_t *buf = (uint16_t *)cv.getBuffer();
-  if (!buf) return "Errore: schermo non disponibile";
+  if (!buf) return TR("Errore: schermo non disponibile", "Error: screen not available");
   File f = SD.open(name, FILE_WRITE);
-  if (!f) return "Errore di scrittura";
+  if (!f) return TR("Errore di scrittura", "Write error");
   uint32_t rowBytes = (W * 3 + 3) & ~3u, dataSize = rowBytes * H, fileSize = 54 + dataSize;
   uint8_t h[54] = {'B', 'M'};
   auto put32 = [&](int o, uint32_t v) { h[o] = v; h[o + 1] = v >> 8; h[o + 2] = v >> 16; h[o + 3] = v >> 24; };
@@ -82,7 +82,7 @@ static String saveBMP() {
   h[26] = 1; h[28] = 24; put32(34, dataSize);
   f.write(h, 54);
   uint8_t *row = (uint8_t *)malloc(rowBytes);
-  if (!row) { f.close(); return "Memoria insufficiente"; }
+  if (!row) { f.close(); return TR("Memoria insufficiente", "Out of memory"); }
   memset(row, 0, rowBytes);
   for (int y = H - 1; y >= 0; y--) {                 // il BMP parte dal basso
     const uint16_t *p = buf + (size_t)y * W;
@@ -98,5 +98,5 @@ static String saveBMP() {
   }
   free(row);
   f.close();
-  return "Salvato " + name;
+  return String(TR("Salvato ", "Saved ")) + name;
 }

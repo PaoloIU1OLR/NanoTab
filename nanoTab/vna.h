@@ -4,6 +4,7 @@
 //  Tutto il protocollo gira nel loop(); i callback USB riempiono solo rxSB.
 // ============================================================================
 #pragma once
+#include "lang.h"
 #include "usb/usb_host.h"
 #include "freertos/stream_buffer.h"
 
@@ -191,13 +192,14 @@ static bool usbSend(const String &c) {
 // ============================================================================
 //  Protocollo
 // ============================================================================
-enum Job { J_NONE, J_VERSION, J_INFO, J_RAW, J_SCAN, J_LSCAN, J_LFREQ, J_LDATA, J_PAUSE };
+enum Job { J_NONE, J_VERSION, J_INFO, J_RAW, J_SCAN, J_LSCAN, J_LFREQ, J_LDATA, J_PAUSE, J_SYNC };
 static Job      job = J_NONE;
 static String   jobCmd;
 static uint32_t jobT0 = 0;
 static bool     echoSkipped = false;
 static String   rxLine;
 static bool     needInit = false;
+static uint32_t synStart = 0, synStop = 0;   // intervallo gia' impostato sullo schermo del NanoVNA
 
 // sweep in corso
 static bool     sweeping = false;
@@ -213,7 +215,7 @@ static double ptFreq(int i, int n) {
 }
 
 static void issue(Job j, const String &c) {
-  if (!usbSend(c)) { vnaMsg = "Errore invio USB"; job = J_NONE; return; }
+  if (!usbSend(c)) { vnaMsg = TR("Errore invio USB", "USB send error"); job = J_NONE; return; }
   job = j; jobCmd = c; jobT0 = millis(); echoSkipped = false;
 }
 
@@ -265,7 +267,13 @@ static void onSegmentDone() {
 static void handleLine(String l) {
   l.trim();
   if (l.length() == 0) return;
-  if (!echoSkipped && l == jobCmd) { echoSkipped = true; return; }
+  // finche' non arriva l'eco del comando, le righe non sono la sua risposta
+  // (es. il saluto "NanoVNA Shell" che il NanoVNA manda appena collegato)
+  if (job != J_NONE && !echoSkipped) {
+    if (l == jobCmd || l.endsWith(jobCmd)) echoSkipped = true;
+    else conAdd("< " + l);
+    return;
+  }
   double a, b, c;
   switch (job) {
     case J_VERSION:
@@ -294,6 +302,7 @@ static void handleLine(String l) {
 }
 
 static void handlePrompt() {
+  if (job != J_NONE && !echoSkipped) return;   // prompt non nostro (saluto iniziale o risposta vecchia)
   Job j = job;
   job = J_NONE;
   switch (j) {
@@ -301,7 +310,7 @@ static void handlePrompt() {
       String v = vnaVersion; v.toLowerCase();
       int k = 0; while (k < (int)v.length() && !isdigit((unsigned char)v[k])) k++;
       vnaLegacy = (k < (int)v.length() && v[k] == '0');
-      vnaMsg = "NanoVNA " + vnaVersion + (vnaLegacy ? " (modo compatibile)" : "");
+      vnaMsg = "NanoVNA " + vnaVersion + (vnaLegacy ? TR(" (modo compatibile)", " (compatibility mode)") : "");
       issue(J_INFO, "info");
       break;
     }
@@ -320,13 +329,14 @@ static void vnaLoop() {
     xStreamBufferReset(uRx);
     rxLine = ""; job = J_NONE; sweeping = false;
     vnaVersion = ""; needInit = true;
-    vnaMsg = "NanoVNA collegato";
+    synStart = synStop = 0;
+    vnaMsg = TR("NanoVNA collegato", "NanoVNA connected");
     conAdd("*** NanoVNA collegato");
   }
   if (uJustGone) {
     uJustGone = false;
     job = J_NONE; sweeping = false;
-    vnaMsg = "NanoVNA scollegato";
+    vnaMsg = TR("NanoVNA scollegato", "NanoVNA disconnected");
     conAdd("*** NanoVNA scollegato");
   }
 
@@ -352,19 +362,35 @@ static void vnaLoop() {
   if (job != J_NONE) {
     if (millis() - jobT0 > 15000) {
       conAdd("*** timeout: " + jobCmd);
-      vnaMsg = "Timeout dal NanoVNA";
+      vnaMsg = TR("Timeout dal NanoVNA", "NanoVNA timeout");
       job = J_NONE; sweeping = false;
     }
     return;
   }
 
   // macchina libera: cosa fare adesso?
-  if (needInit) { needInit = false; delay(300); issue(J_VERSION, "version"); return; }
+  if (needInit) {
+    // lascia arrivare il saluto iniziale del NanoVNA e scartalo
+    needInit = false;
+    delay(800);
+    xStreamBufferReset(uRx); rxLine = "";
+    issue(J_VERSION, "version");
+    return;
+  }
   if (sweeping) return;                                   // (non dovrebbe capitare)
   if (rawHead != rawTail) {
     String c = rawQueue[rawHead]; rawHead = (rawHead + 1) % 8;
     conAdd("> " + c);
     issue(J_RAW, c);
+    return;
+  }
+  // lo schermo del NanoVNA segue l'intervallo impostato (tocco, tastiera o pagina web)
+  if (cfg.start != synStart || cfg.stop != synStop) {
+    synStart = cfg.start; synStop = cfg.stop;
+    char c[48];
+    snprintf(c, sizeof(c), "sweep %lu %lu", (unsigned long)cfg.start, (unsigned long)cfg.stop);
+    conAdd(String("> ") + c);
+    issue(J_SYNC, c);
     return;
   }
   if (cfgChanged) { cfgChanged = false; }

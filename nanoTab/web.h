@@ -38,55 +38,55 @@ pre{background:#06080b;border-radius:8px;padding:8px;height:220px;overflow:auto;
 details{margin-top:12px}summary{cursor:pointer;color:var(--ac2);font-weight:600;padding:4px 0}
 .note{font-size:12px;color:var(--dim)}
 </style></head><body>
-<header><div id="dot"></div><b>nanoTab</b><span id="msg">...</span><span id="net" class="note"></span></header>
+<header><div id="dot"></div><b>nanoTab</b><span id="msg">...</span><span id="net" class="note"></span><button id="bLang" onclick="toggleLang()" style="padding:5px 9px">EN</button></header>
 <main>
 <section>
  <div class="card">
   <div class="tabs" id="views"></div>
   <canvas id="cv"></canvas>
   <div class="ro">
-   <div class="big"><small>Risonanza</small><span id="rF">-</span></div>
+   <div class="big"><small data-t="res">Risonanza</small><span id="rF">-</span></div>
    <div class="big"><small>SWR min</small><span id="rS">-</span></div>
-   <div><small>Impedenza</small><span id="rZ">-</span></div>
+   <div><small data-t="imp">Impedenza</small><span id="rZ">-</span></div>
    <div><small>Return loss</small><span id="rRL">-</span></div>
-   <div><small>Banda SWR&lt;2</small><span id="rB2">-</span></div>
-   <div><small>Banda SWR&lt;1.5</small><span id="rB15">-</span></div>
-   <div style="grid-column:span 2"><small>Cursore (tocca il grafico)</small><span id="rC" style="color:var(--cur)">-</span></div>
+   <div><small data-t="bw2">Banda SWR&lt;2</small><span id="rB2">-</span></div>
+   <div><small data-t="bw15">Banda SWR&lt;1.5</small><span id="rB15">-</span></div>
+   <div style="grid-column:span 2"><small data-t="cursor">Cursore (tocca il grafico)</small><span id="rC" style="color:var(--cur)">-</span></div>
   </div>
  </div>
 </section>
 <aside>
  <div class="card">
-  <h3>Bande</h3><div class="bands" id="bands"></div>
+  <h3 data-t="bands">Bande</h3><div class="bands" id="bands"></div>
   <h3 style="margin-top:12px">Sweep</h3>
-  <div class="g2"><div><label>Inizio MHz</label><input id="iS" inputmode="decimal"></div><div><label>Fine MHz</label><input id="iE" inputmode="decimal"></div></div>
-  <div class="row"><div style="flex:1"><label>Punti</label><select id="iP"><option>51</option><option>101</option><option>201</option><option>401</option><option>801</option><option>1001</option></select></div>
-   <div style="flex:1"><label>&nbsp;</label><button class="w" onclick="apply()">Applica</button></div></div>
-  <div class="g3"><button id="bRun" onclick="toggleRun()">RUN</button><button onclick="api('set?single=1')">Singolo</button><button onclick="center()">Centra</button></div>
-  <div class="g3" style="margin-top:6px"><button onclick="zoom(.5)">Zoom +</button><button onclick="zoom(2)">Zoom -</button><button onclick="shift()">Sposta &raquo;</button></div>
-  <h3 style="margin-top:12px">Traccia e file</h3>
-  <div class="g2"><button onclick="ref=sw?JSON.parse(JSON.stringify(sw)):null;draw()">Memorizza traccia</button><button onclick="ref=null;draw()">Cancella traccia</button></div>
+  <div class="g2"><div><label data-t="startMHz">Inizio MHz</label><input id="iS" inputmode="decimal"></div><div><label data-t="stopMHz">Fine MHz</label><input id="iE" inputmode="decimal"></div></div>
+  <div class="row"><div style="flex:1"><label data-t="points">Punti</label><select id="iP"><option>51</option><option>101</option><option>201</option><option>401</option><option>801</option><option>1001</option></select></div>
+   <div style="flex:1"><label>&nbsp;</label><button class="w" onclick="apply()" data-t="apply">Applica</button></div></div>
+  <div class="g3"><button id="bRun" onclick="toggleRun()">RUN</button><button onclick="api('set?single=1')" data-t="single">Singolo</button><button onclick="center()" data-t="center">Centra</button></div>
+  <div class="g3" style="margin-top:6px"><button onclick="zoom(.5)">Zoom +</button><button onclick="zoom(2)">Zoom -</button><button onclick="shift()" data-t="shift">Sposta &raquo;</button></div>
+  <h3 style="margin-top:12px" data-t="traceFiles">Traccia e file</h3>
+  <div class="g2"><button onclick="ref=sw?JSON.parse(JSON.stringify(sw)):null;draw()" data-t="store">Memorizza traccia</button><button onclick="ref=null;draw()" data-t="clear">Cancella traccia</button></div>
   <div class="g3" style="margin-top:6px"><button onclick="dlS1P()">.s1p</button><button onclick="dlCSV()">.csv</button><button onclick="dlPNG()">.png</button></div>
 
-  <details><summary>Calibrazione</summary>
-   <p class="note">Il tasto 1 mette in HOLD le misure del Tab5 durante la calibrazione (poi premi RUN). La calibrazione vale sull'intervallo impostato. Premi i tasti in ordine collegando ogni volta lo standard alla porta CH0 (THRU tra CH0 e CH1).</p>
-   <button class="w" onclick="calRange()">1. Imposta l'intervallo attuale sul NanoVNA</button>
+  <details><summary data-t="cal">Calibrazione</summary>
+   <p class="note" data-t="calNote">Il tasto 1 mette in HOLD le misure del Tab5 durante la calibrazione (poi premi RUN). La calibrazione vale sull'intervallo impostato. Premi i tasti in ordine collegando ogni volta lo standard alla porta CH0 (THRU tra CH0 e CH1).</p>
+   <button class="w" onclick="calRange()" data-t="calPrep">1. Imposta l'intervallo attuale sul NanoVNA</button>
    <div class="g3" style="margin-top:6px"><button onclick="cmd('cal reset')">RESET</button><button onclick="cmd('cal open')">OPEN</button><button onclick="cmd('cal short')">SHORT</button>
    <button onclick="cmd('cal load')">LOAD</button><button onclick="cmd('cal thru')">THRU</button><button onclick="cmd('cal done')">DONE</button></div>
-   <div class="g2" style="margin-top:6px"><button onclick="cmd('save 0')">Salva in slot 0</button><button onclick="cmd('recall 0')">Richiama slot 0</button></div>
+   <div class="g2" style="margin-top:6px"><button onclick="cmd('save 0')" data-t="save0">Salva in slot 0</button><button onclick="cmd('recall 0')" data-t="recall0">Richiama slot 0</button></div>
   </details>
 
   <details><summary>Console NanoVNA</summary>
    <pre id="con"></pre>
-   <div class="row"><input id="iC" placeholder="comando (es. info, help, power 3)" onkeydown="if(event.key=='Enter')sendC()"><button onclick="sendC()">Invia</button></div>
+   <div class="row"><input id="iC" data-tp="cmdPh" placeholder="comando (es. info, help, power 3)" onkeydown="if(event.key=='Enter')sendC()"><button onclick="sendC()" data-t="send">Invia</button></div>
   </details>
 
   <details><summary>WiFi</summary>
    <p class="note" id="wInfo"></p>
-   <button class="w" onclick="wscan()">Cerca reti</button>
+   <button class="w" onclick="wscan()" data-t="scan">Cerca reti</button>
    <div id="wList" style="margin:6px 0"></div>
-   <label>Rete (SSID)</label><input id="wS"><label>Password</label><input id="wP" type="password">
-   <div class="g2" style="margin-top:6px"><button onclick="wsave()">Salva e riavvia</button><button onclick="if(confirm('Dimenticare la rete salvata?'))api('wifi?forget=1')">Dimentica</button></div>
+   <label data-t="ssid">Rete (SSID)</label><input id="wS"><label>Password</label><input id="wP" type="password">
+   <div class="g2" style="margin-top:6px"><button onclick="wsave()" data-t="saveRb">Salva e riavvia</button><button onclick="if(confirm(t('forgetQ')))api('wifi?forget=1')" data-t="forget">Dimentica</button></div>
   </details>
  </div>
 </aside>
@@ -94,6 +94,22 @@ details{margin-top:12px}summary{cursor:pointer;color:var(--ac2);font-weight:600;
 <script>
 const BANDS=[["160m",1810000,2000000],["80m",3500000,3800000],["60m",5351500,5366500],["40m",7000000,7200000],["30m",10100000,10150000],["20m",14000000,14350000],["17m",18068000,18168000],["15m",21000000,21450000],["12m",24890000,24990000],["10m",28000000,29700000],["6m",50000000,52000000],["2m",144000000,146000000],["70cm",430000000,440000000],["HF",1000000,30000000]];
 const VIEWS=["SWR","Return loss","R / X / |Z|","Smith"];
+const L={it:{res:'Risonanza',imp:'Impedenza',bw2:'Banda SWR<2',bw15:'Banda SWR<1.5',cursor:'Cursore (tocca il grafico)',bands:'Bande',startMHz:'Inizio MHz',stopMHz:'Fine MHz',points:'Punti',apply:'Applica',single:'Singolo',center:'Centra',shift:'Sposta »',traceFiles:'Traccia e file',store:'Memorizza traccia',clear:'Cancella traccia',cal:'Calibrazione',
+calNote:"Il tasto 1 mette in HOLD le misure del Tab5 durante la calibrazione (poi premi RUN). La calibrazione vale sull'intervallo impostato. Premi i tasti in ordine collegando ogni volta lo standard alla porta CH0 (THRU tra CH0 e CH1).",
+calPrep:"1. Imposta l'intervallo attuale sul NanoVNA",save0:'Salva in slot 0',recall0:'Richiama slot 0',cmdPh:'comando (es. info, help, power 3)',send:'Invia',scan:'Cerca reti',ssid:'Rete (SSID)',saveRb:'Salva e riavvia',forget:'Dimentica',forgetQ:'Dimenticare la rete salvata?',
+measuring:'Misura in corso...',notConn:'NanoVNA non collegato al Tab5',searching:'Ricerca...',curNet:'Collegamento attuale: ',saved:"Salvato. Il Tab5 si riavvia e si collega a {s}. Poi apri http://nanotab.local oppure l'indirizzo IP che compare sul Tab5.",ref:'riferimento',views:['SWR','Return loss','R / X / |Z|','Smith']},
+en:{res:'Resonance',imp:'Impedance',bw2:'Bandwidth SWR<2',bw15:'Bandwidth SWR<1.5',cursor:'Cursor (touch the chart)',bands:'Bands',startMHz:'Start MHz',stopMHz:'Stop MHz',points:'Points',apply:'Apply',single:'Single',center:'Center',shift:'Shift »',traceFiles:'Trace and files',store:'Store trace',clear:'Clear trace',cal:'Calibration',
+calNote:'Button 1 puts the Tab5 measurements on HOLD during calibration (press RUN afterwards). Calibration applies to the current range. Press the buttons in order, each time connecting the standard to CH0 (THRU between CH0 and CH1).',
+calPrep:'1. Set the current range on the NanoVNA',save0:'Save to slot 0',recall0:'Recall slot 0',cmdPh:'command (e.g. info, help, power 3)',send:'Send',scan:'Scan networks',ssid:'Network (SSID)',saveRb:'Save and restart',forget:'Forget',forgetQ:'Forget the saved network?',
+measuring:'Measuring...',notConn:'NanoVNA not connected to the Tab5',searching:'Searching...',curNet:'Current connection: ',saved:'Saved. The Tab5 restarts and joins {s}. Then open http://nanotab.local or the IP address shown on the Tab5.',ref:'reference',views:['SWR','Return loss','R / X / |Z|','Smith']}};
+let lang=null;
+function t(k){return (L[lang||'it'][k])??k}
+function applyLang(){document.documentElement.lang=lang;document.querySelectorAll('[data-t]').forEach(e=>e.textContent=t(e.dataset.t));
+ document.querySelectorAll('[data-tp]').forEach(e=>e.placeholder=t(e.dataset.tp));$('bLang').textContent=lang=='it'?'EN':'IT';
+ [...$('views').children].forEach((b,i)=>b.textContent=t('views')[i]);draw();readouts()}
+function toggleLang(){setLang((lang||'it')=='it'?'en':'it')}
+function setLang(l){lang=l;try{localStorage.setItem('nanotab_lang',l)}catch(e){}applyLang()}
+
 let st={},sw=null,ref=null,view=0,cur=-1,conFrom=0,cv=document.getElementById('cv'),cx=cv.getContext('2d');
 const $=id=>document.getElementById(id);
 async function api(p){try{const r=await fetch('/api/'+p);return await r.json()}catch(e){return null}}
@@ -120,7 +136,7 @@ function draw(){
  if(cv.width!=W*dpr||cv.height!=H*dpr){cv.width=W*dpr;cv.height=H*dpr}
  cx.setTransform(dpr,0,0,dpr,0,0);cx.clearRect(0,0,W,H);
  cx.font='12px system-ui';
- if(!sw||sw.n<2){cx.fillStyle='#8b93a3';cx.textAlign='center';cx.fillText(st.conn?'Misura in corso...':'NanoVNA non collegato al Tab5',W/2,H/2);return}
+ if(!sw||sw.n<2){cx.fillStyle='#8b93a3';cx.textAlign='center';cx.fillText(st.conn?t('measuring'):t('notConn'),W/2,H/2);return}
  if(view==3)return drawSmith(W,H);
  const a=plotArea(),f0=sw.f[0],f1=sw.f[sw.n-1],X=f=>a.x0+(f-f0)/(f1-f0)*(a.x1-a.x0);
  let v0,v1,ticks;
@@ -193,14 +209,14 @@ function calRange(){api('set?run=0').then(()=>cmd('sweep '+st.start+' '+st.stop+
 // ---------- file ----------
 function save(name,txt,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type}));a.download=name;a.click()}
 function fname(){return 'nanoTab_'+(sw?mhz(sw.f[0],3)+'-'+mhz(sw.f[sw.n-1],3):'')}
-function dlS1P(){if(!sw)return;let t='! nanoTab IU1OLR\n# Hz S RI R 50\n';for(let k=0;k<sw.n;k++)t+=Math.round(sw.f[k])+' '+sw.re[k]+' '+sw.im[k]+'\n';save(fname()+'.s1p',t,'text/plain')}
-function dlCSV(){if(!sw)return;let t='freq_hz;re;im;swr;r_ohm;x_ohm;rl_db\n';for(let k=0;k<sw.n;k++){const z=zz(sw.re[k],sw.im[k]);t+=[Math.round(sw.f[k]),sw.re[k],sw.im[k],swr(sw.re[k],sw.im[k]).toFixed(3),z[0].toFixed(2),z[1].toFixed(2),rl(sw.re[k],sw.im[k]).toFixed(2)].join(';')+'\n'}save(fname()+'.csv',t,'text/csv')}
+function dlS1P(){if(!sw)return;let o='! nanoTab IU1OLR\n# Hz S RI R 50\n';for(let k=0;k<sw.n;k++)o+=Math.round(sw.f[k])+' '+sw.re[k]+' '+sw.im[k]+'\n';save(fname()+'.s1p',o,'text/plain')}
+function dlCSV(){if(!sw)return;let o='freq_hz;re;im;swr;r_ohm;x_ohm;rl_db\n';for(let k=0;k<sw.n;k++){const z=zz(sw.re[k],sw.im[k]);o+=[Math.round(sw.f[k]),sw.re[k],sw.im[k],swr(sw.re[k],sw.im[k]).toFixed(3),z[0].toFixed(2),z[1].toFixed(2),rl(sw.re[k],sw.im[k]).toFixed(2)].join(';')+'\n'}save(fname()+'.csv',o,'text/csv')}
 function dlPNG(){const a=document.createElement('a');a.href=cv.toDataURL('image/png');a.download=fname()+'.png';a.click()}
 
 // ---------- WiFi ----------
-async function wscan(){$('wList').textContent='Ricerca...';const r=await api('wifiscan');$('wList').innerHTML='';if(!r)return;
+async function wscan(){$('wList').textContent=t('searching');const r=await api('wifiscan');$('wList').innerHTML='';if(!r)return;
  for(const n of r){const b=document.createElement('button');b.textContent=n.ssid+' ('+n.rssi+' dBm)';b.style.margin='2px';b.onclick=()=>{$('wS').value=n.ssid;$('wP').focus()};$('wList').appendChild(b)}}
-function wsave(){const s=$('wS').value;if(!s)return;api('wifi?ssid='+encodeURIComponent(s)+'&pass='+encodeURIComponent($('wP').value));alert('Salvato. Il Tab5 si riavvia e si collega a '+s+'. Poi apri http://nanotab.local oppure l\'IP che compare sul Tab5.')}
+function wsave(){const s=$('wS').value;if(!s)return;api('wifi?ssid='+encodeURIComponent(s)+'&pass='+encodeURIComponent($('wP').value));alert(t('saved').replace('{s}',s))}
 
 // ---------- aggiornamento ----------
 let lastId=-1,ui=false;
@@ -211,7 +227,8 @@ function buildViews(){[...$('views').children].forEach((b,i)=>b.className=i==vie
 function bandSel(i){const b=BANDS[i];let s,e;if(b[0]=='HF'){s=b[1];e=b[2]}else{const ext=Math.max(100000,(b[2]-b[1])/2);s=Math.max(50000,b[1]-ext);e=b[2]+ext}setRange(s,e,i)}
 async function poll1(){const s=await api('status');if(!s)return;st=s;
  $('dot').style.background=s.conn?'var(--ok)':'var(--bad)';$('msg').textContent=s.msg+(s.conn&&s.ms?'  ·  '+s.ms+' ms':'');
- $('net').textContent=s.net;$('wInfo').textContent='Collegamento attuale: '+s.net;
+ $('net').textContent=s.net;$('wInfo').textContent=t('curNet')+s.net;
+ if(lang==null){let l=null;try{l=localStorage.getItem('nanotab_lang')}catch(e){}lang=l||(s.lang?'en':'it');applyLang()}
  $('bRun').textContent=s.run?'HOLD':'RUN';$('bRun').className=s.run?'on':'';
  BANDS.forEach((b,i)=>{const e=$('bd'+i);if(e)e.className=i==s.band?'on':''});
  if(document.activeElement!=$('iS')&&document.activeElement!=$('iE')){const d=decs(s.stop-s.start);$('iS').value=mhz(s.start,d);$('iE').value=mhz(s.stop,d)}

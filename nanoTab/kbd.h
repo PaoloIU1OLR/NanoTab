@@ -10,6 +10,7 @@
 //          +  zoom avanti  -  indietro R  ruota schermo (blocca il giroscopio)
 //          A  rotazione automatica     ESC toglie il cursore / chiude il menu
 //          M  apre/chiude il menu      TAB scheda successiva del menu
+//          L  cambia lingua (italiano / english)
 //          col tastierino aperto: cifre, punto, BACKSPACE, INVIO
 // ============================================================================
 #pragma once
@@ -69,6 +70,7 @@ static void kbdKey(uint8_t kc, uint8_t mod) {
         case '-': case '_': actZoom(false); break;
         case 'r': case 'R': uiAutoRot = false; uiApplyRotation(uiRot + 1); break;
         case 'a': case 'A': uiAutoRot = true; break;
+        case 'l': case 'L': uiHandle(B_LANG); break;
         default: return;
       }
   }

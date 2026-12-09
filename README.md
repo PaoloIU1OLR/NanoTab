@@ -44,6 +44,7 @@ Così puoi:
 - **MENU** completo: sweep (con tastierino numerico per inizio/fine, zoom, centra, sposta, punti), traccia di riferimento, calibrazione guidata, salvataggio su **microSD** (.s1p, .csv, foto dello schermo .bmp), WiFi con **QR code** da inquadrare col telefono
 - Rotazione automatica orizzontale/verticale con il giroscopio
 - Supporto della tastiera **Tab5 Keyboard** (opzionale)
+- Interfaccia in **italiano o inglese** (dal MENU o col tasto L)
 
 **Pagina web** (smartphone, tablet, PC — nessuna app da installare)
 - Gli stessi grafici, più il return loss, con cursore al tocco
@@ -54,6 +55,8 @@ Così puoi:
 - Console per inviare qualsiasi comando al NanoVNA
 - Configurazione WiFi dal browser
 - Funziona anche **senza internet**: il Tab5 può creare la sua rete WiFi
+- Pagina in **italiano o inglese** (tasto IT/EN)
+- L'intervallo impostato (dal Tab5 o dalla pagina) viene applicato anche sullo schermo del NanoVNA
 
 ### Hardware
 
@@ -68,8 +71,8 @@ Così puoi:
 
 Nella cartella [`bin/`](bin) trovi il firmware già compilato:
 
-- **`nanoTab_v0.4_merged.bin`** (16 MB) — immagine completa: copiala sulla microSD e installala con **M5Launcher**, oppure scrivila all'indirizzo `0x0` con esptool / M5Burner
-- **`nanoTab_v0.4.bin`** — solo l'applicazione (per chi aggiorna una partizione app)
+- **`nanoTab_v0.4.2_merged.bin`** (16 MB) — immagine completa: copiala sulla microSD e installala con **M5Launcher**, oppure scrivila all'indirizzo `0x0` con esptool / M5Burner
+- **`nanoTab_v0.4.2.bin`** — solo l'applicazione (per chi aggiorna una partizione app)
 
 ### Compilazione
 
@@ -97,6 +100,7 @@ Nella cartella [`bin/`](bin) trovi il firmware già compilato:
 | C | centra sulla risonanza |
 | + / − | zoom |
 | R | ruota lo schermo (blocca il giroscopio) |
+| L | lingua italiano / english |
 | A | torna alla rotazione automatica |
 | Esc | toglie il cursore / chiude il menu |
 | M | apre / chiude il menu |
@@ -105,8 +109,11 @@ Nella cartella [`bin/`](bin) trovi il firmware già compilato:
 
 ### Stato del progetto
 
-🚧 **In sviluppo.** Versione attuale: **v0.4** — provata su Tab5 + NanoVNA-H con firmware DiSlord 1.2.46.
-In programma una versione gemella per **M5Stack Cardputer ADV** con lo stesso controllo web e un riepilogo essenziale sul display.
+🚧 **In sviluppo.** Versione attuale: **v0.4.2** — provata su Tab5 + NanoVNA-H con firmware DiSlord 1.2.46.
+
+**Novità v0.4.1–v0.4.2:** interfaccia italiano / english sul Tab5 e sulla pagina web; l'intervallo impostato viene applicato anche sullo schermo del NanoVNA; corretto lo sfasamento delle risposte all'avvio (versione mostrata come "NanoVNA Shell").
+
+Versione gemella per **M5Stack Cardputer ADV**, con lo stesso controllo web e un riepilogo essenziale sul display: **[nanoAdv](https://github.com/PaoloIU1OLR/NanoADV)**.
 
 ---
 
@@ -129,9 +136,9 @@ This lets you:
 
 ### Features
 
-**Tab5 screen:** SWR, return loss, R / X / |Z| and Smith chart; resonance, minimum SWR, impedance, 2:1 and 1.5:1 bandwidth; touch cursor; ham band buttons 160 m – 70 cm plus full HF; full **MENU** (sweep with numeric keypad, zoom, center, shift, points; reference trace; guided calibration; **microSD** export of .s1p, .csv and .bmp screenshots; WiFi info with **QR codes**); automatic portrait/landscape rotation (gyro); optional **Tab5 Keyboard**.
+**Tab5 screen:** SWR, return loss, R / X / |Z| and Smith chart; resonance, minimum SWR, impedance, 2:1 and 1.5:1 bandwidth; touch cursor; ham band buttons 160 m – 70 cm plus full HF; full **MENU** (sweep with numeric keypad, zoom, center, shift, points; reference trace; guided calibration; **microSD** export of .s1p, .csv and .bmp screenshots; WiFi info with **QR codes**); automatic portrait/landscape rotation (gyro); optional **Tab5 Keyboard**; Italian / English interface (MENU or L key).
 
-**Web page** (phone, tablet, PC — no app needed): same charts plus return loss; full sweep control (bands, start/stop, up to 1001 points, run/hold, single, center, zoom); reference trace; **Touchstone .s1p**, **.csv** and **.png** export; guided calibration; raw NanoVNA command console; WiFi setup from the browser; works **offline** in access point mode.
+**Web page** (phone, tablet, PC — no app needed): same charts plus return loss; full sweep control (bands, start/stop, up to 1001 points, run/hold, single, center, zoom); reference trace; **Touchstone .s1p**, **.csv** and **.png** export; guided calibration; raw NanoVNA command console; WiFi setup from the browser; Italian / English (IT/EN button); the selected range is also applied to the NanoVNA's own screen; works **offline** in access point mode.
 
 ### Hardware
 
@@ -139,7 +146,7 @@ M5Stack Tab5 · NanoVNA-H 2.8" (recent DiSlord firmware recommended, old 0.2.x s
 
 ### Quick install (no compiling)
 
-Prebuilt firmware is in [`bin/`](bin): **`nanoTab_v0.4_merged.bin`** (16 MB full image, for M5Launcher from microSD or flashing at `0x0`) and **`nanoTab_v0.4.bin`** (app only).
+Prebuilt firmware is in [`bin/`](bin): **`nanoTab_v0.4.2_merged.bin`** (16 MB full image, for M5Launcher from microSD or flashing at `0x0`) and **`nanoTab_v0.4.2.bin`** (app only).
 
 ### Build
 
@@ -151,7 +158,11 @@ The Tab5 creates the WiFi network **`nanoTab`** (password **`nanovna73`**). Conn
 
 ### Status
 
-🚧 **Work in progress** — current version **v0.4**, tested on Tab5 + NanoVNA-H with DiSlord firmware 1.2.46. A twin version for **M5Stack Cardputer ADV** is planned.
+🚧 **Work in progress** — current version **v0.4.2**, tested on Tab5 + NanoVNA-H with DiSlord firmware 1.2.46.
+
+**New in v0.4.1–v0.4.2:** Italian / English interface on the Tab5 and the web page; the selected range is also applied to the NanoVNA's own screen; fixed a response misalignment at startup.
+
+Twin version for **M5Stack Cardputer ADV**: **[nanoAdv](https://github.com/PaoloIU1OLR/NanoADV)**.
 
 ---
 

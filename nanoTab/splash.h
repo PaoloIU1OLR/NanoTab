@@ -76,10 +76,11 @@ static void splashBase() {
   cv.setTextSize(1);
   cv.setFont(&fonts::FreeSansBold18pt7b);
   cv.setTextColor(rgb(230, 233, 239));
-  cv.drawString("NanoVNA remoto per M5Stack Tab5", tx + 4, ty + 78);
+  cv.drawString(TR("NanoVNA remoto per M5Stack Tab5", "Remote NanoVNA for M5Stack Tab5"), tx + 4, ty + 78);
   cv.setFont(&fonts::FreeSans12pt7b);
   cv.setTextColor(rgb(120, 200, 230));
-  cv.drawString("Misura e tara l'antenna da dove vuoi: smartphone, tablet o PC", tx + 4, ty + 122);
+  cv.drawString(TR("Misura e tara l'antenna da dove vuoi: smartphone, tablet o PC",
+                 "Measure and tune your antenna from anywhere: phone, tablet or PC"), tx + 4, ty + 122);
 
   // firma
   cv.setTextDatum(bottom_right);
@@ -107,5 +108,5 @@ static void splashStatus(const String &msg, int pct) {
 
 static void splashShow() {
   splashBase();
-  splashStatus("Avvio...", 5);
+  splashStatus(TR("Avvio...", "Starting..."), 5);
 }

@@ -1,11 +1,12 @@
 /*
-  nanoTab v0.4  -  IU1OLR
+  nanoTab v0.4.2  -  IU1OLR
   NanoVNA-H comandato dal M5Stack Tab5 via USB (porta USB-A),
   con interfaccia grafica sul Tab5 e pagina web per smartphone / tablet / PC.
 
   File del progetto:
     nanoTab.ino  avvio, WiFi, server web, impostazioni
     vna.h        USB host + protocollo NanoVNA (sweep a segmenti fino a 1001 punti)
+    lang.h       lingua dell'interfaccia (italiano / english)
     calc.h       SWR, impedenza, return loss, banda passante, preset di banda
     ui.h         schermo Tab5 (orizzontale/verticale col giroscopio, touch, menu)
     splash.h     schermata di avvio
@@ -20,7 +21,7 @@
   collegati e apri http://192.168.4.1 , poi da "WiFi" puoi inserire la rete di casa.
 */
 
-#define FW_VERSION "v0.4"
+#define FW_VERSION "v0.4.2"
 
 #include <M5Unified.h>
 #include <WiFi.h>
@@ -66,6 +67,7 @@ static void loadCfg() {
   cfg.band   = prefs.getInt("band",   cfg.band);
   cfg.run    = prefs.getBool("run",   true);
   uiView     = prefs.getInt("view",   0);
+  uiLang     = prefs.getUChar("lang", 0);
   prefs.end();
   if (cfg.stop <= cfg.start || cfg.start < 10000) { cfg.start = 6500000; cfg.stop = 7500000; }
   cfg.points = constrain(cfg.points, 11, VNA_MAXP);
@@ -76,6 +78,7 @@ static void saveCfgNow() {
   prefs.putUInt("start", cfg.start); prefs.putUInt("stop", cfg.stop);
   prefs.putInt("points", cfg.points); prefs.putInt("band", cfg.band);
   prefs.putBool("run", cfg.run); prefs.putInt("view", uiView);
+  prefs.putUChar("lang", uiLang);
   prefs.end();
   saveCfgPending = false;
 }
@@ -126,10 +129,10 @@ static void onBtn(int id) {
       cfg.run = false;
       char c[64]; snprintf(c, sizeof(c), "sweep %lu %lu 101", (unsigned long)cfg.start, (unsigned long)cfg.stop);
       queueRaw(c);
-      uiNote = "Misure in HOLD - intervallo impostato sul NanoVNA";
+      uiNote = TR("Misure in HOLD - intervallo impostato sul NanoVNA", "Measurements on HOLD - range set on the NanoVNA");
     } else {
       queueRaw(CAL[k]);
-      uiNote = String("Inviato: ") + CAL[k];
+      uiNote = String(TR("Inviato: ", "Sent: ")) + CAL[k];
     }
     return;
   }
@@ -171,7 +174,7 @@ static void wifiStart() {
   String ssid = prefs.getString("ssid", ""), pass = prefs.getString("pass", "");
   prefs.end();
   if (ssid.length()) {
-    splashStatus("Collegamento a " + ssid + " ...", 60);
+    splashStatus(String(TR("Collegamento a ", "Connecting to ")) + ssid + " ...", 60);
     WiFi.mode(WIFI_STA);
     WiFi.setAutoReconnect(true);
     WiFi.begin(ssid.c_str(), pass.c_str());
@@ -219,6 +222,7 @@ static void hStatus() {
   j += ",\"id\":" + String(swLast.id) + ",\"ms\":" + String(sweepMs);
   j += ",\"net\":\"" + jsEsc(uiNet) + "\"";
   j += ",\"kbd\":" + String(kbOk ? "true" : "false");
+  j += ",\"lang\":" + String(uiLang);
   j += ",\"fw\":\"" FW_VERSION "\"}";
   server.send(200, "application/json", j);
 }
@@ -261,6 +265,7 @@ static void hSet() {
   }
   if (server.hasArg("run"))    { cfg.run = server.arg("run").toInt() != 0; saveCfgLater(); }
   if (server.hasArg("single")) singleReq = true;
+  if (server.hasArg("lang")) { uiLang = server.arg("lang").toInt() ? 1 : 0; bgValid = false; saveCfgLater(); }
   uiDirty = true;
   server.send(200, "application/json", "{\"ok\":true}");
 }
@@ -317,38 +322,42 @@ static void webBegin() {
 }
 
 // ============================================================================
+static void onLang() { saveCfgLater(); }
+
 void setup() {
   auto mc = M5.config();
   M5.begin(mc);
   Serial.begin(115200);
   M5.Display.setBrightness(200);
+  loadCfg();
+  vnaMsg = TR("In attesa del NanoVNA", "Waiting for NanoVNA");
   uiBegin();
   splashShow();
 
-  loadCfg();
-  splashStatus("Lettura microSD...", 20);
+  splashStatus(TR("Lettura microSD...", "Reading microSD..."), 20);
   sdOk = sdBegin();
   M5.Power.setExtOutput(true);
-  splashStatus("Avvio USB host...", 35);
-  if (!usbBegin()) vnaMsg = "Errore avvio USB host";
-  splashStatus("Tastiera...", 45);
+  splashStatus(TR("Avvio USB host...", "Starting USB host..."), 35);
+  if (!usbBegin()) vnaMsg = TR("Errore avvio USB host", "USB host start error");
+  splashStatus(TR("Tastiera...", "Keyboard..."), 45);
   kbdBegin();
-  splashStatus("Avvio WiFi...", 55);
+  splashStatus(TR("Avvio WiFi...", "Starting WiFi..."), 55);
   wifiStart();
-  splashStatus("Server web...", 90);
+  splashStatus(TR("Server web...", "Web server..."), 90);
   webBegin();
 
   uiOnBtn  = onBtn;
   uiOnFreq = onFreq;
   uiOnShot = onShot;
-  splashStatus(String("Pronto  -  ") + uiUrl, 100);
+  uiOnLang = onLang;
+  splashStatus(String(TR("Pronto  -  ", "Ready  -  ")) + uiUrl, 100);
   delay(1500);
+  uiStartInput();                 // da qui il touch e' letto dal task dedicato
   cfgChanged = true;
   uiDirty = true;
 }
 
 void loop() {
-  M5.update();
   vnaLoop();
   if (swLast.id != analyzedId) { analyzedId = swLast.id; analyze(swLast); }
   server.handleClient();
