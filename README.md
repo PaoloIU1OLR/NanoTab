@@ -37,10 +37,11 @@ Così puoi:
 ### Cosa fa
 
 **Schermo del Tab5**
-- Grafici SWR, R / X / |Z| e carta di Smith
+- Grafici SWR, return loss, R / X / |Z| e carta di Smith
 - Risonanza, SWR minimo, impedenza, return loss, larghezza di banda a SWR 2 e 1.5
 - Cursore che segue il dito sul grafico
 - Tasti per le bande radioamatoriali da 160 m a 70 cm, più HF completo
+- **MENU** completo: sweep (con tastierino numerico per inizio/fine, zoom, centra, sposta, punti), traccia di riferimento, calibrazione guidata, salvataggio su **microSD** (.s1p, .csv, foto dello schermo .bmp), WiFi con **QR code** da inquadrare col telefono
 - Rotazione automatica orizzontale/verticale con il giroscopio
 - Supporto della tastiera **Tab5 Keyboard** (opzionale)
 
@@ -63,11 +64,18 @@ Così puoi:
 | Cavo USB | dalla porta **USB-A** del Tab5 al NanoVNA |
 | Tab5 Keyboard | opzionale |
 
+### Installazione rapida (senza compilare)
+
+Nella cartella [`bin/`](bin) trovi il firmware già compilato:
+
+- **`nanoTab_v0.4_merged.bin`** (16 MB) — immagine completa: copiala sulla microSD e installala con **M5Launcher**, oppure scrivila all'indirizzo `0x0` con esptool / M5Burner
+- **`nanoTab_v0.4.bin`** — solo l'applicazione (per chi aggiorna una partizione app)
+
 ### Compilazione
 
 - Arduino IDE 2.x, scheda **M5Tab5** (pacchetto M5Stack 3.3.x)
 - *USB Mode*: **Hardware CDC** (la porta USB-A resta libera per il NanoVNA)
-- Librerie: **M5Unified**, **M5GFX**; opzionale **M5Unit-KEYBOARD** per la tastiera (senza, compila lo stesso)
+- Librerie: **M5Unified**, **M5GFX** (SD e WiFi sono incluse nel pacchetto della scheda); opzionale **M5Unit-KEYBOARD** per la tastiera (senza, compila lo stesso)
 - Apri `nanoTab/nanoTab.ino`
 
 ### Primo avvio
@@ -90,11 +98,14 @@ Così puoi:
 | + / − | zoom |
 | R | ruota lo schermo (blocca il giroscopio) |
 | A | torna alla rotazione automatica |
-| Esc | toglie il cursore |
+| Esc | toglie il cursore / chiude il menu |
+| M | apre / chiude il menu |
+| Tab | scheda successiva del menu |
+| cifre, punto, Invio | scrivono la frequenza nel tastierino |
 
 ### Stato del progetto
 
-🚧 **In sviluppo.** Versione attuale: **v0.3** (prima versione completa, in fase di prova).
+🚧 **In sviluppo.** Versione attuale: **v0.4** — provata su Tab5 + NanoVNA-H con firmware DiSlord 1.2.46.
 In programma una versione gemella per **M5Stack Cardputer ADV** con lo stesso controllo web e un riepilogo essenziale sul display.
 
 ---
@@ -118,13 +129,17 @@ This lets you:
 
 ### Features
 
-**Tab5 screen:** SWR, R / X / |Z| and Smith chart; resonance, minimum SWR, impedance, return loss, 2:1 and 1.5:1 bandwidth; touch cursor; ham band buttons 160 m – 70 cm plus full HF; automatic portrait/landscape rotation (gyro); optional **Tab5 Keyboard**.
+**Tab5 screen:** SWR, return loss, R / X / |Z| and Smith chart; resonance, minimum SWR, impedance, 2:1 and 1.5:1 bandwidth; touch cursor; ham band buttons 160 m – 70 cm plus full HF; full **MENU** (sweep with numeric keypad, zoom, center, shift, points; reference trace; guided calibration; **microSD** export of .s1p, .csv and .bmp screenshots; WiFi info with **QR codes**); automatic portrait/landscape rotation (gyro); optional **Tab5 Keyboard**.
 
 **Web page** (phone, tablet, PC — no app needed): same charts plus return loss; full sweep control (bands, start/stop, up to 1001 points, run/hold, single, center, zoom); reference trace; **Touchstone .s1p**, **.csv** and **.png** export; guided calibration; raw NanoVNA command console; WiFi setup from the browser; works **offline** in access point mode.
 
 ### Hardware
 
 M5Stack Tab5 · NanoVNA-H 2.8" (recent DiSlord firmware recommended, old 0.2.x supported) · USB cable from the Tab5 **USB-A** port · optional Tab5 Keyboard.
+
+### Quick install (no compiling)
+
+Prebuilt firmware is in [`bin/`](bin): **`nanoTab_v0.4_merged.bin`** (16 MB full image, for M5Launcher from microSD or flashing at `0x0`) and **`nanoTab_v0.4.bin`** (app only).
 
 ### Build
 
@@ -136,7 +151,7 @@ The Tab5 creates the WiFi network **`nanoTab`** (password **`nanovna73`**). Conn
 
 ### Status
 
-🚧 **Work in progress** — current version **v0.3**. A twin version for **M5Stack Cardputer ADV** is planned.
+🚧 **Work in progress** — current version **v0.4**, tested on Tab5 + NanoVNA-H with DiSlord firmware 1.2.46. A twin version for **M5Stack Cardputer ADV** is planned.
 
 ---
 

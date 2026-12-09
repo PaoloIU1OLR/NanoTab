@@ -1,5 +1,4 @@
 build/
-*.bin
 *.elf
 *.map
 .DS_Store

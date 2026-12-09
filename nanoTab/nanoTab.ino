@@ -1,5 +1,5 @@
 /*
-  nanoTab v0.3  -  IU1OLR
+  nanoTab v0.4  -  IU1OLR
   NanoVNA-H comandato dal M5Stack Tab5 via USB (porta USB-A),
   con interfaccia grafica sul Tab5 e pagina web per smartphone / tablet / PC.
 
@@ -7,7 +7,9 @@
     nanoTab.ino  avvio, WiFi, server web, impostazioni
     vna.h        USB host + protocollo NanoVNA (sweep a segmenti fino a 1001 punti)
     calc.h       SWR, impedenza, return loss, banda passante, preset di banda
-    ui.h         schermo Tab5 (orizzontale/verticale col giroscopio, touch)
+    ui.h         schermo Tab5 (orizzontale/verticale col giroscopio, touch, menu)
+    splash.h     schermata di avvio
+    files.h      salvataggio su microSD (.s1p .csv .bmp)
     kbd.h        tastiera Tab5 Keyboard (opzionale, libreria M5Unit-KEYBOARD)
     web.h        pagina web
 
@@ -18,7 +20,7 @@
   collegati e apri http://192.168.4.1 , poi da "WiFi" puoi inserire la rete di casa.
 */
 
-#define FW_VERSION "v0.3"
+#define FW_VERSION "v0.4"
 
 #include <M5Unified.h>
 #include <WiFi.h>
@@ -29,6 +31,8 @@
 #include "vna.h"
 #include "calc.h"
 #include "ui.h"
+#include "splash.h"
+#include "files.h"
 #include "kbd.h"
 #include "web.h"
 
@@ -99,35 +103,75 @@ static void actZoom(bool in) {
   double s = c - sp / 2; if (s < 50000) s = 50000;
   setRange((uint32_t)s, (uint32_t)(s + sp), -1);
 }
+static void actShift(bool right) {
+  double sp = (double)cfg.stop - cfg.start, d = sp / 2 * (right ? 1 : -1);
+  double s = cfg.start + d; if (s < 50000) s = 50000;
+  setRange((uint32_t)s, (uint32_t)(s + sp), -1);
+}
 static void actCenter() {
   if (!an.valid) return;
   double sp = (double)cfg.stop - cfg.start, s = an.fMin - sp / 2; if (s < 50000) s = 50000;
   setRange((uint32_t)s, (uint32_t)(s + sp), -1);
 }
 
+// tasti dello schermo (quelli che non gestisce ui.h)
+static void onBtn(int id) {
+  static const int PTS[] = {51, 101, 201, 401, 801, 1001};
+  static const char *CAL[] = {"", "cal reset", "cal open", "cal short", "cal load", "cal thru", "cal done", "save 0", "recall 0"};
+  if (id >= B_BAND && id < B_BAND + NBANDS) { actBand(id - B_BAND); return; }
+  if (id >= B_PTS && id < B_PTS + 6) { cfg.points = PTS[id - B_PTS]; cfgChanged = true; saveCfgLater(); return; }
+  if (id >= B_CAL && id < B_CAL + 9) {
+    int k = id - B_CAL;
+    if (k == 0) {
+      cfg.run = false;
+      char c[64]; snprintf(c, sizeof(c), "sweep %lu %lu 101", (unsigned long)cfg.start, (unsigned long)cfg.stop);
+      queueRaw(c);
+      uiNote = "Misure in HOLD - intervallo impostato sul NanoVNA";
+    } else {
+      queueRaw(CAL[k]);
+      uiNote = String("Inviato: ") + CAL[k];
+    }
+    return;
+  }
+  switch (id) {
+    case B_RUN:     actRun(); break;
+    case B_ZIN:     actZoom(true); break;
+    case B_ZOUT:    actZoom(false); break;
+    case B_CENTER:  actCenter(); break;
+    case B_SHL:     actShift(false); break;
+    case B_SHR:     actShift(true); break;
+    case B_SINGLE:  actSingle(); break;
+    case B_SAVES1P: uiNote = saveS1P(); break;
+    case B_SAVECSV: uiNote = saveCSV(); break;
+  }
+}
+
+// frequenza scritta col tastierino (which: 1 inizio, 2 fine)
+static void onFreq(int which, double hz) {
+  double sp = (double)cfg.stop - cfg.start;
+  double s = cfg.start, e = cfg.stop;
+  if (which == 1) { s = hz; if (e <= s) e = s + sp; }
+  else            { e = hz; if (e <= s) s = max(50000.0, e - sp); }
+  setRange((uint32_t)s, (uint32_t)e, -1);
+}
+
+// foto schermo: salvata dopo che il menu si e' chiuso
+static void onShot() {
+  uiNote = saveBMP();
+  uiMenu = 3;
+  uiDirty = true;
+}
+
 // ============================================================================
 //  WiFi
 // ============================================================================
-static void splash(const String &l2) {
-  M5.Display.fillScreen(TFT_BLACK);
-  M5.Display.setTextDatum(middle_center);
-  M5.Display.setFont(&fonts::FreeSansBold24pt7b);
-  M5.Display.setTextColor(TFT_YELLOW);
-  M5.Display.drawString("nanoTab " FW_VERSION, M5.Display.width() / 2, M5.Display.height() / 2 - 40);
-  M5.Display.setFont(&fonts::FreeSans12pt7b);
-  M5.Display.setTextColor(TFT_WHITE);
-  M5.Display.drawString("NanoVNA per Tab5  -  IU1OLR", M5.Display.width() / 2, M5.Display.height() / 2 + 10);
-  M5.Display.setTextColor(TFT_CYAN);
-  M5.Display.drawString(l2, M5.Display.width() / 2, M5.Display.height() / 2 + 60);
-}
-
 static void wifiStart() {
   WiFi.setPins(SDIO2_CLK, SDIO2_CMD, SDIO2_D0, SDIO2_D1, SDIO2_D2, SDIO2_D3, SDIO2_RST);
   prefs.begin("nanotab", true);
   String ssid = prefs.getString("ssid", ""), pass = prefs.getString("pass", "");
   prefs.end();
   if (ssid.length()) {
-    splash("Collegamento a " + ssid + " ...");
+    splashStatus("Collegamento a " + ssid + " ...", 60);
     WiFi.mode(WIFI_STA);
     WiFi.setAutoReconnect(true);
     WiFi.begin(ssid.c_str(), pass.c_str());
@@ -136,6 +180,8 @@ static void wifiStart() {
     if (WiFi.status() == WL_CONNECTED) {
       apMode = false;
       uiNet = WiFi.localIP().toString() + "  (nanotab.local)";
+      uiUrl = "http://" + WiFi.localIP().toString();
+      uiWifiQR = "";
       return;
     }
   }
@@ -143,6 +189,8 @@ static void wifiStart() {
   WiFi.mode(WIFI_AP_STA);
   WiFi.softAP(AP_SSID, AP_PASS);
   uiNet = "WiFi " AP_SSID "  " + WiFi.softAPIP().toString();
+  uiUrl = "http://" + WiFi.softAPIP().toString();
+  uiWifiQR = "WIFI:T:WPA;S:" AP_SSID ";P:" AP_PASS ";;";
 }
 
 // ============================================================================
@@ -273,21 +321,30 @@ void setup() {
   auto mc = M5.config();
   M5.begin(mc);
   Serial.begin(115200);
-  M5.Display.setRotation(uiRot);
   M5.Display.setBrightness(200);
-  splash("Avvio...");
+  uiBegin();
+  splashShow();
 
   loadCfg();
+  splashStatus("Lettura microSD...", 20);
+  sdOk = sdBegin();
   M5.Power.setExtOutput(true);
+  splashStatus("Avvio USB host...", 35);
   if (!usbBegin()) vnaMsg = "Errore avvio USB host";
+  splashStatus("Tastiera...", 45);
   kbdBegin();
+  splashStatus("Avvio WiFi...", 55);
   wifiStart();
+  splashStatus("Server web...", 90);
   webBegin();
 
-  uiOnBand = actBand;
-  uiOnRun  = actRun;
-  uiBegin();
+  uiOnBtn  = onBtn;
+  uiOnFreq = onFreq;
+  uiOnShot = onShot;
+  splashStatus(String("Pronto  -  ") + uiUrl, 100);
+  delay(1500);
   cfgChanged = true;
+  uiDirty = true;
 }
 
 void loop() {

@@ -8,7 +8,9 @@
 //          SPAZIO  RUN/HOLD            V  vista (SWR / R-X / Smith)
 //          S  sweep singolo            C  centra sulla risonanza
 //          +  zoom avanti  -  indietro R  ruota schermo (blocca il giroscopio)
-//          A  rotazione automatica     ESC toglie il cursore
+//          A  rotazione automatica     ESC toglie il cursore / chiude il menu
+//          M  apre/chiude il menu      TAB scheda successiva del menu
+//          col tastierino aperto: cifre, punto, BACKSPACE, INVIO
 // ============================================================================
 #pragma once
 
@@ -40,6 +42,17 @@ static void kbdBegin() {
 
 static void kbdKey(uint8_t kc, uint8_t mod) {
   char ch = m5::unit::tab5_keyboard::hidUsageToChar(kc, mod);
+  if (kpTarget) {                                         // tastierino frequenza aperto
+    if (ch >= '0' && ch <= '9') uiHandle(B_KEY + (ch - '0'));
+    else if (ch == '.' || ch == ',') uiHandle(B_KDOT);
+    else if (kc == 0x2A) uiHandle(B_KBS);
+    else if (kc == 0x28) uiHandle(B_KOK);
+    else if (kc == 0x29) uiHandle(B_KESC);
+    return;
+  }
+  if (kc == 0x29 && uiMenu >= 0) { uiHandle(B_CLOSE); return; }
+  if (kc == 0x2B && uiMenu >= 0) { uiHandle(B_TAB + (uiMenu + 1) % 5); return; }
+  if (ch == 'm' || ch == 'M') { uiHandle(B_MENU); return; }
   switch (kc) {
     case 0x4F: if (swLast.n) { uiCursor = (uiCursor < 0) ? an.iMin : min(uiCursor + 1, swLast.n - 1); } break;  // destra
     case 0x50: if (swLast.n) { uiCursor = (uiCursor < 0) ? an.iMin : max(uiCursor - 1, 0); } break;             // sinistra
@@ -49,12 +62,12 @@ static void kbdKey(uint8_t kc, uint8_t mod) {
     case 0x2C: actRun(); break;                                                                              // spazio
     default:
       switch (ch) {
-        case 'v': case 'V': uiView = (uiView + 1) % 3; break;
+        case 'v': case 'V': uiView = (uiView + 1) % 4; break;
         case 's': case 'S': actSingle(); break;
         case 'c': case 'C': actCenter(); break;
         case '+': case '=': actZoom(true); break;
         case '-': case '_': actZoom(false); break;
-        case 'r': case 'R': uiAutoRot = false; uiApplyRotation((uiRot + 1) % 4); break;
+        case 'r': case 'R': uiAutoRot = false; uiApplyRotation(uiRot + 1); break;
         case 'a': case 'A': uiAutoRot = true; break;
         default: return;
       }
