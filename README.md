@@ -1,0 +1,143 @@
+# nanoTab
+
+**NanoVNA a distanza: misuri l'antenna da dove vuoi, lo strumento resta dove serve.**
+*Remote NanoVNA: measure your antenna from anywhere — the instrument stays where it is needed.*
+
+Firmware per **M5Stack Tab5** che comanda un **NanoVNA-H** collegato via USB e mette tutte le misure su una **pagina web** accessibile da smartphone, tablet o PC.
+
+🇬🇧 [English below](#english)
+
+---
+
+## 🇮🇹 Italiano
+
+### L'idea: misure e prove a distanza
+
+La vera forza di nanoTab è che **non devi stare vicino al NanoVNA**.
+
+Il NanoVNA va collegato **direttamente al punto da misurare**: alla base dell'antenna, al balun in cima al palo, sul tetto, alla loop magnetica in giardino. Il Tab5 sta accanto a lui. Tu resti dove ti serve: in stazione, sotto il palo con lo smartphone in mano, o mentre accorci il filo del dipolo. Sullo schermo del telefono vedi in tempo reale SWR, impedenza e risonanza.
+
+Così puoi:
+
+- **Tarare un'antenna mentre la modifichi**, guardando la curva SWR che si sposta sul telefono, senza salire e scendere dalla scala per leggere lo schermo del NanoVNA.
+- **Misurare al punto di alimentazione** e non in fondo a 20 m di cavo, che falsa la lettura.
+- **Lasciare lo strumento all'aperto** (antenna verticale, loop, palo telescopico POTA) e controllarlo dal riparo o dalla stazione.
+- **Fare prove ripetute**, memorizzare una traccia di riferimento e confrontare il "prima" e il "dopo" di ogni modifica.
+- **Mostrare le misure a più persone** contemporaneamente: in sezione, a un corso, in un video.
+
+### Cosa fa
+
+**Schermo del Tab5**
+- Grafici SWR, R / X / |Z| e carta di Smith
+- Risonanza, SWR minimo, impedenza, return loss, larghezza di banda a SWR 2 e 1.5
+- Cursore che segue il dito sul grafico
+- Tasti per le bande radioamatoriali da 160 m a 70 cm, più HF completo
+- Rotazione automatica orizzontale/verticale con il giroscopio
+- Supporto della tastiera **Tab5 Keyboard** (opzionale)
+
+**Pagina web** (smartphone, tablet, PC — nessuna app da installare)
+- Gli stessi grafici, più il return loss, con cursore al tocco
+- Comando completo dello sweep: bande, inizio/fine, punti (fino a 1001), RUN/HOLD, misura singola, centra, zoom
+- Traccia di riferimento per confrontare le modifiche
+- Esportazione in **Touchstone .s1p**, **.csv** e **.png**
+- Calibrazione guidata (OPEN / SHORT / LOAD / THRU)
+- Console per inviare qualsiasi comando al NanoVNA
+- Configurazione WiFi dal browser
+- Funziona anche **senza internet**: il Tab5 può creare la sua rete WiFi
+
+### Hardware
+
+| Componente | Note |
+|---|---|
+| M5Stack Tab5 | ESP32-P4 + ESP32-C6 (WiFi) |
+| NanoVNA-H (2.8") | consigliato il firmware DiSlord recente; supportato anche il vecchio 0.2.x |
+| Cavo USB | dalla porta **USB-A** del Tab5 al NanoVNA |
+| Tab5 Keyboard | opzionale |
+
+### Compilazione
+
+- Arduino IDE 2.x, scheda **M5Tab5** (pacchetto M5Stack 3.3.x)
+- *USB Mode*: **Hardware CDC** (la porta USB-A resta libera per il NanoVNA)
+- Librerie: **M5Unified**, **M5GFX**; opzionale **M5Unit-KEYBOARD** per la tastiera (senza, compila lo stesso)
+- Apri `nanoTab/nanoTab.ino`
+
+### Primo avvio
+
+1. Accendi il Tab5 e collega il NanoVNA alla porta USB-A.
+2. Il Tab5 crea la rete WiFi **`nanoTab`** (password **`nanovna73`**).
+3. Collegati con il telefono e apri **http://192.168.4.1**.
+4. Da **WiFi → Cerca reti** puoi inserire la rete di casa: dopo il riavvio la pagina è su **http://nanotab.local** o sull'indirizzo IP mostrato in alto sul Tab5.
+
+### Tastiera Tab5 Keyboard
+
+| Tasto | Funzione |
+|---|---|
+| ← → | cursore |
+| ↑ ↓ | banda precedente / successiva |
+| Spazio | RUN / HOLD |
+| V | cambia vista |
+| S | misura singola |
+| C | centra sulla risonanza |
+| + / − | zoom |
+| R | ruota lo schermo (blocca il giroscopio) |
+| A | torna alla rotazione automatica |
+| Esc | toglie il cursore |
+
+### Stato del progetto
+
+🚧 **In sviluppo.** Versione attuale: **v0.3** (prima versione completa, in fase di prova).
+In programma una versione gemella per **M5Stack Cardputer ADV** con lo stesso controllo web e un riepilogo essenziale sul display.
+
+---
+
+<a name="english"></a>
+## 🇬🇧 English
+
+### The idea: remote measurements and tests
+
+The real point of nanoTab is that **you don't have to stand next to the NanoVNA**.
+
+Connect the NanoVNA **right at the point you want to measure** — the antenna feedpoint, the balun at the top of the mast, the roof, the magnetic loop in the garden — with the Tab5 beside it. You stay wherever you need to be: in the shack, under the mast with your phone, or while trimming the dipole wire. Your phone shows SWR, impedance and resonance in real time.
+
+This lets you:
+
+- **Tune an antenna while you adjust it**, watching the SWR curve move on your phone, without climbing up and down to read the NanoVNA screen.
+- **Measure at the feedpoint**, not at the far end of a long coax run that skews the reading.
+- **Leave the instrument outdoors** (vertical, loop, POTA telescopic mast) and control it from shelter or the shack.
+- **Repeat tests**, store a reference trace and compare "before" and "after" each change.
+- **Share live measurements** with several people at once: at the club, in a class, on video.
+
+### Features
+
+**Tab5 screen:** SWR, R / X / |Z| and Smith chart; resonance, minimum SWR, impedance, return loss, 2:1 and 1.5:1 bandwidth; touch cursor; ham band buttons 160 m – 70 cm plus full HF; automatic portrait/landscape rotation (gyro); optional **Tab5 Keyboard**.
+
+**Web page** (phone, tablet, PC — no app needed): same charts plus return loss; full sweep control (bands, start/stop, up to 1001 points, run/hold, single, center, zoom); reference trace; **Touchstone .s1p**, **.csv** and **.png** export; guided calibration; raw NanoVNA command console; WiFi setup from the browser; works **offline** in access point mode.
+
+### Hardware
+
+M5Stack Tab5 · NanoVNA-H 2.8" (recent DiSlord firmware recommended, old 0.2.x supported) · USB cable from the Tab5 **USB-A** port · optional Tab5 Keyboard.
+
+### Build
+
+Arduino IDE 2.x, board **M5Tab5** (M5Stack package 3.3.x), *USB Mode* **Hardware CDC**. Libraries: **M5Unified**, **M5GFX**, optional **M5Unit-KEYBOARD**. Open `nanoTab/nanoTab.ino`.
+
+### First start
+
+The Tab5 creates the WiFi network **`nanoTab`** (password **`nanovna73`**). Connect and open **http://192.168.4.1**. Use **WiFi → Cerca reti** to join your home network; then open **http://nanotab.local** or the IP shown on the Tab5.
+
+### Status
+
+🚧 **Work in progress** — current version **v0.3**. A twin version for **M5Stack Cardputer ADV** is planned.
+
+---
+
+## Autore / Author
+
+**Paolo IU1OLR** — [YouTube @iu1olr](https://youtube.com/@iu1olr) — GitHub [@PaoloIU1OLR](https://github.com/PaoloIU1OLR)
+
+Se il progetto ti è utile, una donazione è sempre gradita / If you find it useful, donations are welcome: [paypal.me/PaoloRendano](https://paypal.me/PaoloRendano)
+
+## Licenza / License
+
+Uso **solo non commerciale** — vedi [LICENSE](LICENSE).
+*Non-commercial use only — see [LICENSE](LICENSE).*
