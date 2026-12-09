@@ -5,6 +5,15 @@
 
 Firmware per **M5Stack Tab5** che comanda un **NanoVNA-H** collegato via USB e mette tutte le misure su una **pagina web** accessibile da smartphone, tablet o PC.
 
+![nanoTab - schermata di avvio](docs/splash.png)
+
+<p align="center">
+  <img src="docs/web_swr.png" width="300" alt="Pagina web: grafico SWR e letture">
+  &nbsp;&nbsp;
+  <img src="docs/web_comandi.png" width="300" alt="Pagina web: bande e comandi dello sweep">
+</p>
+<p align="center"><i>La pagina web su iPhone, collegato alla rete del Tab5 / The web page on an iPhone, connected to the Tab5 network</i></p>
+
 🇬🇧 [English below](#english)
 
 ---
