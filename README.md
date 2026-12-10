@@ -45,6 +45,7 @@ Così puoi:
 - Rotazione automatica orizzontale/verticale con il giroscopio
 - Supporto della tastiera **Tab5 Keyboard** (opzionale)
 - Interfaccia in **italiano o inglese** (dal MENU o col tasto L)
+- **MENU → IMPOSTAZ.**: nome e password della rete WiFi creata dal Tab5 (tastiera a schermo o Tab5 Keyboard) e **segnale acustico SWR** tipo sensore di parcheggio — bip sempre più fitti e acuti man mano che l'SWR scende, suono continuo quando l'antenna è accordata; soglie impostabili (predefinite: bip sotto **3.0**, continuo sotto **1.2**) e volume da 1 a 10
 
 **Pagina web** (smartphone, tablet, PC — nessuna app da installare)
 - Gli stessi grafici, più il return loss, con cursore al tocco
@@ -71,8 +72,9 @@ Così puoi:
 
 Nella cartella [`bin/`](bin) trovi il firmware già compilato:
 
-- **`nanoTab_v0.4.2_merged.bin`** (16 MB) — immagine completa: copiala sulla microSD e installala con **M5Launcher**, oppure scrivila all'indirizzo `0x0` con esptool / M5Burner
-- **`nanoTab_v0.4.2.bin`** — solo l'applicazione (per chi aggiorna una partizione app)
+- **`nanoTab_v0.5_merged.bin`** (16 MB) — immagine completa: copiala sulla microSD e installala con **M5Launcher**, oppure scrivila all'indirizzo `0x0` con esptool / M5Burner
+- **`nanoTab_v0.5.bin`** — solo l'applicazione (per chi aggiorna una partizione app)
+- nella stessa cartella resta anche la versione precedente (v0.4.2)
 
 ### Compilazione
 
@@ -84,7 +86,7 @@ Nella cartella [`bin/`](bin) trovi il firmware già compilato:
 ### Primo avvio
 
 1. Accendi il Tab5 e collega il NanoVNA alla porta USB-A.
-2. Il Tab5 crea la rete WiFi **`nanoTab`** (password **`nanovna73`**).
+2. Il Tab5 crea la rete WiFi **`nanoTab`** (password **`nanovna73`**, modificabili da MENU → IMPOSTAZ.).
 3. Collegati con il telefono e apri **http://192.168.4.1**.
 4. Da **WiFi → Cerca reti** puoi inserire la rete di casa: dopo il riavvio la pagina è su **http://nanotab.local** o sull'indirizzo IP mostrato in alto sul Tab5.
 
@@ -101,6 +103,7 @@ Nella cartella [`bin/`](bin) trovi il firmware già compilato:
 | + / − | zoom |
 | R | ruota lo schermo (blocca il giroscopio) |
 | L | lingua italiano / english |
+| B | segnale acustico SWR acceso / spento |
 | A | torna alla rotazione automatica |
 | Esc | toglie il cursore / chiude il menu |
 | M | apre / chiude il menu |
@@ -109,9 +112,11 @@ Nella cartella [`bin/`](bin) trovi il firmware già compilato:
 
 ### Stato del progetto
 
-🚧 **In sviluppo.** Versione attuale: **v0.4.2** — provata su Tab5 + NanoVNA-H con firmware DiSlord 1.2.46.
+🚧 **In sviluppo.** Versione attuale: **v0.5** — provata su Tab5 + NanoVNA-H con firmware DiSlord 1.2.46.
 
-**Novità v0.4.1–v0.4.2:** interfaccia italiano / english sul Tab5 e sulla pagina web; l'intervallo impostato viene applicato anche sullo schermo del NanoVNA; corretto lo sfasamento delle risposte all'avvio (versione mostrata come "NanoVNA Shell").
+**Novità v0.5:** nuova scheda IMPOSTAZ. nel MENU: nome e password della rete del Tab5 con tastiera a schermo, segnale acustico SWR con soglie e volume impostabili (tasto B con la Tab5 Keyboard).
+
+**v0.4.1–v0.4.2:** interfaccia italiano / english sul Tab5 e sulla pagina web; l'intervallo impostato viene applicato anche sullo schermo del NanoVNA; corretto lo sfasamento delle risposte all'avvio (versione mostrata come "NanoVNA Shell").
 
 Versione gemella per **M5Stack Cardputer ADV**, con lo stesso controllo web e un riepilogo essenziale sul display: **[nanoAdv](https://github.com/PaoloIU1OLR/NanoADV)**.
 
@@ -136,7 +141,7 @@ This lets you:
 
 ### Features
 
-**Tab5 screen:** SWR, return loss, R / X / |Z| and Smith chart; resonance, minimum SWR, impedance, 2:1 and 1.5:1 bandwidth; touch cursor; ham band buttons 160 m – 70 cm plus full HF; full **MENU** (sweep with numeric keypad, zoom, center, shift, points; reference trace; guided calibration; **microSD** export of .s1p, .csv and .bmp screenshots; WiFi info with **QR codes**); automatic portrait/landscape rotation (gyro); optional **Tab5 Keyboard**; Italian / English interface (MENU or L key).
+**Tab5 screen:** SWR, return loss, R / X / |Z| and Smith chart; resonance, minimum SWR, impedance, 2:1 and 1.5:1 bandwidth; touch cursor; ham band buttons 160 m – 70 cm plus full HF; full **MENU** (sweep with numeric keypad, zoom, center, shift, points; reference trace; guided calibration; **microSD** export of .s1p, .csv and .bmp screenshots; WiFi info with **QR codes**); automatic portrait/landscape rotation (gyro); optional **Tab5 Keyboard**; Italian / English interface (MENU or L key); **MENU → SETTINGS**: name and password of the Tab5's own WiFi network (on-screen keyboard or Tab5 Keyboard) and a parking-sensor style **SWR beeper** — faster, higher beeps as SWR drops, steady tone when tuned, adjustable thresholds (default: beeps below **3.0**, steady below **1.2**) and volume 1-10 (B key toggles it).
 
 **Web page** (phone, tablet, PC — no app needed): same charts plus return loss; full sweep control (bands, start/stop, up to 1001 points, run/hold, single, center, zoom); reference trace; **Touchstone .s1p**, **.csv** and **.png** export; guided calibration; raw NanoVNA command console; WiFi setup from the browser; Italian / English (IT/EN button); the selected range is also applied to the NanoVNA's own screen; works **offline** in access point mode.
 
@@ -146,7 +151,7 @@ M5Stack Tab5 · NanoVNA-H 2.8" (recent DiSlord firmware recommended, old 0.2.x s
 
 ### Quick install (no compiling)
 
-Prebuilt firmware is in [`bin/`](bin): **`nanoTab_v0.4.2_merged.bin`** (16 MB full image, for M5Launcher from microSD or flashing at `0x0`) and **`nanoTab_v0.4.2.bin`** (app only).
+Prebuilt firmware is in [`bin/`](bin): **`nanoTab_v0.5_merged.bin`** (16 MB full image, for M5Launcher from microSD or flashing at `0x0`) and **`nanoTab_v0.5.bin`** (app only). The previous version (v0.4.2) is kept in the same folder.
 
 ### Build
 
@@ -154,13 +159,15 @@ Arduino IDE 2.x, board **M5Tab5** (M5Stack package 3.3.x), *USB Mode* **Hardware
 
 ### First start
 
-The Tab5 creates the WiFi network **`nanoTab`** (password **`nanovna73`**). Connect and open **http://192.168.4.1**. Use **WiFi → Cerca reti** to join your home network; then open **http://nanotab.local** or the IP shown on the Tab5.
+The Tab5 creates the WiFi network **`nanoTab`** (password **`nanovna73`**, both changeable in MENU → SETTINGS). Connect and open **http://192.168.4.1**. Use **WiFi → Cerca reti** to join your home network; then open **http://nanotab.local** or the IP shown on the Tab5.
 
 ### Status
 
-🚧 **Work in progress** — current version **v0.4.2**, tested on Tab5 + NanoVNA-H with DiSlord firmware 1.2.46.
+🚧 **Work in progress** — current version **v0.5**, tested on Tab5 + NanoVNA-H with DiSlord firmware 1.2.46.
 
-**New in v0.4.1–v0.4.2:** Italian / English interface on the Tab5 and the web page; the selected range is also applied to the NanoVNA's own screen; fixed a response misalignment at startup.
+**New in v0.5:** new SETTINGS tab in the MENU: name and password of the Tab5's WiFi network with on-screen keyboard, SWR beeper with adjustable thresholds and volume (B key on the Tab5 Keyboard).
+
+**v0.4.1–v0.4.2:** Italian / English interface on the Tab5 and the web page; the selected range is also applied to the NanoVNA's own screen; fixed a response misalignment at startup.
 
 Twin version for **M5Stack Cardputer ADV**: **[nanoAdv](https://github.com/PaoloIU1OLR/NanoADV)**.
 

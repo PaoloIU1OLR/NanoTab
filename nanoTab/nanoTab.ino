@@ -1,5 +1,5 @@
 /*
-  nanoTab v0.4.2  -  IU1OLR
+  nanoTab v0.5  -  IU1OLR
   NanoVNA-H comandato dal M5Stack Tab5 via USB (porta USB-A),
   con interfaccia grafica sul Tab5 e pagina web per smartphone / tablet / PC.
 
@@ -17,11 +17,13 @@
   Arduino IDE: scheda M5Tab5, core M5Stack 3.3.x, USB Mode "Hardware CDC",
   librerie M5Unified / M5GFX (+ M5Unit-KEYBOARD per la tastiera).
 
-  WiFi: al primo avvio crea la rete "nanoTab" (password nanovna73):
-  collegati e apri http://192.168.4.1 , poi da "WiFi" puoi inserire la rete di casa.
+  WiFi: al primo avvio crea la rete "nanoTab" (password nanovna73), modificabili
+  da MENU > IMPOSTAZ.; collegati e apri http://192.168.4.1 , poi da "WiFi"
+  (pagina web) puoi inserire la rete di casa.
+  Segnale acustico SWR: MENU > IMPOSTAZ. (o tasto B della Tab5 Keyboard).
 */
 
-#define FW_VERSION "v0.4.2"
+#define FW_VERSION "v0.5"
 
 #include <M5Unified.h>
 #include <WiFi.h>
@@ -46,8 +48,6 @@
 #define SDIO2_D3  GPIO_NUM_8
 #define SDIO2_RST GPIO_NUM_15
 
-#define AP_SSID "nanoTab"
-#define AP_PASS "nanovna73"
 
 static WebServer   server(80);
 static Preferences prefs;
@@ -68,6 +68,13 @@ static void loadCfg() {
   cfg.run    = prefs.getBool("run",   true);
   uiView     = prefs.getInt("view",   0);
   uiLang     = prefs.getUChar("lang", 0);
+  apSsid     = prefs.getString("apssid", AP_SSID_DEF);
+  apPass     = prefs.getString("appass", AP_PASS_DEF);
+  if (apSsid.length() == 0) apSsid = AP_SSID_DEF;
+  beepOn     = prefs.getBool("beep", false);
+  beepVol    = constrain(prefs.getUChar("vol", 6), 1, 10);
+  beepFrom   = constrain(prefs.getUChar("bfrom", 30), 15, 99);
+  beepCont   = constrain(prefs.getUChar("bcont", 12), 10, beepFrom - 1);
   prefs.end();
   if (cfg.stop <= cfg.start || cfg.start < 10000) { cfg.start = 6500000; cfg.stop = 7500000; }
   cfg.points = constrain(cfg.points, 11, VNA_MAXP);
@@ -81,6 +88,36 @@ static void saveCfgNow() {
   prefs.putUChar("lang", uiLang);
   prefs.end();
   saveCfgPending = false;
+}
+
+// bip, soglie e volume: salvati subito
+static void onBeepSave() {
+  prefs.begin("nanotab", false);
+  prefs.putBool("beep", beepOn); prefs.putUChar("vol", beepVol);
+  prefs.putUChar("bfrom", beepFrom); prefs.putUChar("bcont", beepCont);
+  prefs.end();
+  beepApplyVolume();
+}
+// nome e password della rete del Tab5: salvati e riavvio
+static void onNetSave() {
+  prefs.begin("nanotab", false);
+  prefs.putString("apssid", setSsid); prefs.putString("appass", setPass);
+  prefs.end();
+  if (saveCfgPending) saveCfgNow();
+  M5.Display.fillScreen(TFT_BLACK);
+  M5.Display.setFont(&fonts::FreeSansBold18pt7b);
+  M5.Display.setTextColor(C_TRACE2);
+  M5.Display.setTextDatum(middle_center);
+  M5.Display.drawString(TR("Salvato - riavvio...", "Saved - restarting..."), M5.Display.width() / 2, M5.Display.height() / 2);
+  delay(800);
+  ESP.restart();
+}
+
+// testo per il QR della rete WiFi (caratteri speciali protetti)
+static String qrEsc(const String &s) {
+  String o;
+  for (size_t i = 0; i < s.length(); i++) { char c = s[i]; if (c == '\\' || c == ';' || c == ',' || c == ':' || c == '"') o += '\\'; o += c; }
+  return o;
 }
 
 // ============================================================================
@@ -190,10 +227,11 @@ static void wifiStart() {
   }
   apMode = true;
   WiFi.mode(WIFI_AP_STA);
-  WiFi.softAP(AP_SSID, AP_PASS);
-  uiNet = "WiFi " AP_SSID "  " + WiFi.softAPIP().toString();
+  WiFi.softAP(apSsid.c_str(), apPass.length() ? apPass.c_str() : nullptr);
+  uiNet = "WiFi " + apSsid + "  " + WiFi.softAPIP().toString();
   uiUrl = "http://" + WiFi.softAPIP().toString();
-  uiWifiQR = "WIFI:T:WPA;S:" AP_SSID ";P:" AP_PASS ";;";
+  uiWifiQR = apPass.length() ? "WIFI:T:WPA;S:" + qrEsc(apSsid) + ";P:" + qrEsc(apPass) + ";;"
+                             : "WIFI:T:nopass;S:" + qrEsc(apSsid) + ";;";
 }
 
 // ============================================================================
@@ -350,6 +388,9 @@ void setup() {
   uiOnFreq = onFreq;
   uiOnShot = onShot;
   uiOnLang = onLang;
+  uiOnNetSave  = onNetSave;
+  uiOnBeepSave = onBeepSave;
+  beepApplyVolume();
   splashStatus(String(TR("Pronto  -  ", "Ready  -  ")) + uiUrl, 100);
   delay(1500);
   uiStartInput();                 // da qui il touch e' letto dal task dedicato
@@ -363,6 +404,7 @@ void loop() {
   server.handleClient();
   kbdLoop();
   uiLoop();
+  uiBeepTick();
   if (saveCfgPending && (int32_t)(millis() - saveCfgAt) > 0) saveCfgNow();
   static int lastView = -1;
   if (uiView != lastView) { if (lastView >= 0) saveCfgLater(); lastView = uiView; }

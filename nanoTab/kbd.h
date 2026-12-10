@@ -11,6 +11,8 @@
 //          A  rotazione automatica     ESC toglie il cursore / chiude il menu
 //          M  apre/chiude il menu      TAB scheda successiva del menu
 //          L  cambia lingua (italiano / english)
+//          B  segnale acustico SWR acceso / spento
+//          con la tastiera a schermo aperta (nome rete / password): si scrive direttamente
 //          col tastierino aperto: cifre, punto, BACKSPACE, INVIO
 // ============================================================================
 #pragma once
@@ -43,6 +45,15 @@ static void kbdBegin() {
 
 static void kbdKey(uint8_t kc, uint8_t mod) {
   char ch = m5::unit::tab5_keyboard::hidUsageToChar(kc, mod);
+  if (txTarget) {                                         // nome rete / password in modifica
+    if (kc == 0x2A) uiHandle(B_TXBS);
+    else if (kc == 0x28) uiHandle(B_TXOK);
+    else if (kc == 0x29) uiHandle(B_TXESC);
+    else if (ch == ' ') uiHandle(B_TXSPACE);
+    else if (ch > 32 && ch < 127) { txShift = false; uiHandle(B_TX + ch); }
+    uiDirty = true;
+    return;
+  }
   if (kpTarget) {                                         // tastierino frequenza aperto
     if (ch >= '0' && ch <= '9') uiHandle(B_KEY + (ch - '0'));
     else if (ch == '.' || ch == ',') uiHandle(B_KDOT);
@@ -52,7 +63,7 @@ static void kbdKey(uint8_t kc, uint8_t mod) {
     return;
   }
   if (kc == 0x29 && uiMenu >= 0) { uiHandle(B_CLOSE); return; }
-  if (kc == 0x2B && uiMenu >= 0) { uiHandle(B_TAB + (uiMenu + 1) % 5); return; }
+  if (kc == 0x2B && uiMenu >= 0) { uiHandle(B_TAB + (uiMenu + 1) % N_TABS); return; }
   if (ch == 'm' || ch == 'M') { uiHandle(B_MENU); return; }
   switch (kc) {
     case 0x4F: if (swLast.n) { uiCursor = (uiCursor < 0) ? an.iMin : min(uiCursor + 1, swLast.n - 1); } break;  // destra
@@ -71,6 +82,7 @@ static void kbdKey(uint8_t kc, uint8_t mod) {
         case 'r': case 'R': uiAutoRot = false; uiApplyRotation(uiRot + 1); break;
         case 'a': case 'A': uiAutoRot = true; break;
         case 'l': case 'L': uiHandle(B_LANG); break;
+        case 'b': case 'B': uiHandle(B_BEEP); break;
         default: return;
       }
   }

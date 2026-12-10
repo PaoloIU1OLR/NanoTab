@@ -10,6 +10,10 @@
 //   * griglie e carta di Smith sono disegnate una volta e tenute in memoria
 //   * il tasto toccato si illumina subito; il cursore trascinato va a ~25 fps
 //  Testi in italiano e inglese (lang.h).
+//
+//  v0.5 - scheda IMPOSTAZIONI nel menu: nome e password della rete creata
+//  dal Tab5 (tastiera a schermo o Tab5 Keyboard), segnale acustico SWR
+//  tipo sensore di parcheggio con soglie e volume impostabili.
 // ============================================================================
 #pragma once
 #include "freertos/queue.h"
@@ -48,11 +52,15 @@ enum {
   B_REFSTORE = 420, B_REFCLEAR,
   B_SETVIEW = 430,
   B_AUTOROT = 440, B_ROT90, B_LANG,
+  B_SETSSID = 450, B_SETPASS, B_SETDEF, B_SETSAVE, B_BEEP, B_BFROMM, B_BFROMP, B_BCONTM, B_BCONTP, B_VOLM, B_VOLP,
   B_CAL = 500,
   B_SAVES1P = 600, B_SAVECSV, B_SHOT,
   B_KEY = 800,
-  B_KDOT = 810, B_KBS, B_KOK, B_KESC
+  B_KDOT = 810, B_KBS, B_KOK, B_KESC,
+  B_TX = 1000,                                   // tastiera a schermo: B_TX + carattere ASCII
+  B_TXSHIFT = 1200, B_TXBS, B_TXOK, B_TXESC, B_TXSPACE
 };
+#define N_TABS 6
 
 // ---------------------------------------------------------------- zone dello schermo
 enum { RG_TOP = 1, RG_MAIN = 2, RG_BTN = 4, RG_ALL = 7 };
@@ -109,13 +117,29 @@ static void (*uiOnFreq)(int, double) = nullptr;
 static void (*uiOnShot)() = nullptr;
 static void (*uiOnLang)() = nullptr;
 
+// ---------------------------------------------------------------- impostazioni rete e bip
+#define AP_SSID_DEF "nanoTab"
+#define AP_PASS_DEF "nanovna73"
+static String  apSsid = AP_SSID_DEF, apPass = AP_PASS_DEF;   // rete creata dal Tab5 (salvate)
+static String  setSsid, setPass;                             // valori in modifica nella scheda
+static int     txTarget = 0;                                 // tastiera a schermo: 1 nome rete, 2 password
+static String  txBuf;
+static bool    txShift = false;
+static bool    beepOn = false;
+static uint8_t beepVol = 6;      // 1..10
+static uint8_t beepFrom = 30;    // SWR x10: sotto questo valore iniziano i bip (3.0)
+static uint8_t beepCont = 12;    // SWR x10: sotto questo valore suono continuo (1.2)
+static void (*uiOnNetSave)() = nullptr;    // salva nome/password e riavvia (file principale)
+static void (*uiOnBeepSave)() = nullptr;   // salva bip, soglie e volume (file principale)
+
 static const char *tabName(int i) {
   switch (i) {
     case 0: return "SWEEP";
     case 1: return TR("VISTA", "VIEW");
     case 2: return TR("CALIBRAZ.", "CALIBRATE");
     case 3: return "FILE";
-    default: return "WIFI";
+    case 4: return "WIFI";
+    default: return TR("IMPOSTAZ.", "SETTINGS");
   }
 }
 
@@ -187,6 +211,12 @@ static void uiTop() {
   cv.setTextColor(C_DIM);
   cv.drawString(FW_VERSION, 190, TOP_H / 2);
   int xm = uiPortrait ? 270 : 300;
+  if (beepOn && !uiPortrait) {                // indicatore bip acceso (solo in orizzontale, in verticale manca lo spazio)
+    int xb = 190 + cv.textWidth(FW_VERSION) + 12;
+    cv.setFont(&fonts::FreeSansBold9pt7b); cv.setTextColor(C_OK);
+    cv.drawString("BIP", xb, TOP_H / 2);
+    cv.setFont(&fonts::FreeSans12pt7b);
+  }
   cv.fillCircle(xm, TOP_H / 2, 9, vnaConnected ? C_OK : C_BAD);
   cv.setTextColor(C_TXT);
   String m = vnaMsg;
@@ -600,11 +630,64 @@ static void menuWifi() {
                 MX + MW / 2, qy + qs + 16);
 }
 
+// tastiera a schermo per nome rete e password
+static void txDraw(int y) {
+  mText(y, txTarget == 1 ? TR("Nome della rete (1-31 caratteri)", "Network name (1-31 characters)")
+                         : TR("Password (8-63 caratteri, vuota = rete aperta)", "Password (8-63 characters, empty = open network)"), C_DIM);
+  cv.fillRoundRect(MX + 12, y, MW - 24, 60, 10, C_BG);
+  cv.setFont(&fonts::FreeSansBold18pt7b); cv.setTextColor(C_TRACE); cv.setTextDatum(middle_left);
+  cv.drawString(txBuf + "_", MX + 30, y + 30);
+  y += 68;
+  static const char *rows[4] = {"1234567890", "qwertyuiop", "asdfghjkl-", "zxcvbnm_.@"};
+  int w = (MW - 24) / 10, h = min(72, (MY + MH - y) / 5);
+  for (int r = 0; r < 4; r++) for (int c = 0; c < 10; c++) {
+    char ch = rows[r][c];
+    if (txShift) ch = (ch >= 'a' && ch <= 'z') ? ch - 32 : (ch == '-' ? '!' : ch == '_' ? '#' : ch == '.' ? ',' : ch == '@' ? '?' : ch);
+    char t[2] = {ch, 0};
+    btn(MX + 12 + c * w, y + r * h, w, h, B_TX + ch, t, C_BTN, &fonts::FreeSansBold12pt7b);
+  }
+  int yy = y + 4 * h, w5 = (MW - 24) / 5;
+  btn(MX + 12,          yy, w5, h, B_TXSHIFT, txShift ? "abc" : "ABC", txShift ? C_BTNON : C_BTN, &fonts::FreeSansBold12pt7b);
+  btn(MX + 12 + w5,     yy, w5, h, B_TXSPACE, TR("spazio", "space"), C_BTN, &fonts::FreeSansBold12pt7b);
+  btn(MX + 12 + 2 * w5, yy, w5, h, B_TXBS, "<-", C_BTN, &fonts::FreeSansBold12pt7b);
+  btn(MX + 12 + 3 * w5, yy, w5, h, B_TXESC, TR("ANNULLA", "CANCEL"), C_BTN, &fonts::FreeSansBold12pt7b);
+  btn(MX + 12 + 4 * w5, yy, w5, h, B_TXOK, "OK", C_BTNOK, &fonts::FreeSansBold12pt7b);
+}
+
+static void menuSettings() {
+  int y = MY + 10;
+  if (txTarget) { txDraw(y); return; }
+  bool changed = (setSsid != apSsid || setPass != apPass);
+  mText(y, TR("Rete WiFi creata dal Tab5 (attiva quando la rete di casa non c'e')",
+              "WiFi network created by the Tab5 (used when the home network is not available)"), C_DIM, &fonts::FreeSans9pt7b);
+  { int ids[] = {B_SETSSID, B_SETPASS};
+    String l[] = {String(TR("Nome: ", "Name: ")) + setSsid,
+                  String("Password: ") + (setPass.length() ? setPass : String(TR("(aperta)", "(open)")))};
+    y = mRow(y, 2, ids, l, nullptr, 70); }
+  { int ids[] = {B_SETDEF, B_SETSAVE};
+    String l[] = {TR("Predefiniti", "Defaults"), TR("Salva e riavvia", "Save and restart")};
+    uint16_t c[] = {C_BTN, (uint16_t)(changed ? C_BTNOK : C_BTN)};
+    y = mRow(y, 2, ids, l, c, 70); }
+  y += 6;
+  mText(y, TR("Segnale acustico SWR: bip sempre piu' fitti sotto la prima soglia, continuo sotto la seconda",
+              "SWR beeper: faster beeps below the first threshold, continuous tone below the second"), C_DIM, &fonts::FreeSans9pt7b);
+  { int ids[] = {B_BEEP, B_VOLM, 0, B_VOLP};
+    String l[] = {beepOn ? TR("Bip: ACCESO", "Beep: ON") : TR("Bip: SPENTO", "Beep: OFF"), "-",
+                  String("Volume ") + beepVol, "+"};
+    uint16_t c[] = {(uint16_t)(beepOn ? C_BTNON : C_BTN), C_BTN, C_MENU, C_BTN};
+    y = mRow(y, 4, ids, l, c, 70); }
+  { int ids[] = {B_BFROMM, 0, B_BFROMP, B_BCONTM, 0, B_BCONTP};
+    String l[] = {"-", String(TR("Bip sotto ", "Beep below ")) + String(beepFrom / 10.0f, 1), "+",
+                  "-", String(TR("Continuo ", "Steady ")) + String(beepCont / 10.0f, 1), "+"};
+    uint16_t c[] = {C_BTN, C_MENU, C_BTN, C_BTN, C_MENU, C_BTN};
+    y = mRow(y, 6, ids, l, c, 70); }
+}
+
 static void uiMenuDraw() {
   int x0 = 0, y0 = GR_Y, w = SCR_W, h = BT_Y - GR_Y;
   cv.fillRect(x0, y0, w, h, C_MENU);
-  int tw = (w - 90) / 5;
-  for (int i = 0; i < 5; i++) btn(x0 + i * tw, y0, tw, 66, B_TAB + i, tabName(i), uiMenu == i ? C_BTNON : C_BTN,
+  int tw = (w - 90) / N_TABS;
+  for (int i = 0; i < N_TABS; i++) btn(x0 + i * tw, y0, tw, 66, B_TAB + i, tabName(i), uiMenu == i ? C_BTNON : C_BTN,
                                   uiPortrait ? &fonts::FreeSansBold9pt7b : &fonts::FreeSansBold12pt7b);
   btn(x0 + w - 90, y0, 90, 66, B_CLOSE, "X", 0x8000);
   MX = x0; MY = y0 + 70; MW = w; MH = h - 70 - (uiNote.length() ? 34 : 0);
@@ -614,6 +697,7 @@ static void uiMenuDraw() {
     case 2: menuCal(); break;
     case 3: menuFile(); break;
     case 4: menuWifi(); break;
+    case 5: menuSettings(); break;
   }
   if (uiNote.length()) {
     cv.fillRect(x0, y0 + h - 34, w, 34, 0x18E3);
@@ -706,13 +790,87 @@ static void uiRotationLoop() {
   if (millis() - rotSince > 700) { rotCand = -1; uiApplyRotation(want); }
 }
 
+// ---------------------------------------------------------------- segnale acustico SWR
+//   SWR >= soglia bip        : silenzio
+//   soglia bip .. continuo   : bip sempre piu' fitti e acuti (tipo sensore di parcheggio)
+//   SWR < soglia continuo    : suono continuo
+static float    bSwr = 99;
+static uint32_t bSwrAt = 0, bLastId = 0, bLastBeep = 0;
+static bool     bCont = false;
+static void beepApplyVolume() { M5.Speaker.setVolume(beepVol * 25); }
+static void beepTest() { beepApplyVolume(); M5.Speaker.tone(1400, 80); }
+static void uiBeepTick() {
+  if (swLast.id != bLastId) {
+    bLastId = swLast.id;
+    float m = 99;
+    for (int i = 0; i < swLast.n; i++) { float v = swrOf(swLast.re[i], swLast.im[i]); if (v < m) m = v; }
+    bSwr = m; bSwrAt = millis();
+  }
+  float sFrom = beepFrom / 10.0f, sCont = beepCont / 10.0f;
+  bool active = beepOn && txTarget == 0 && vnaConnected && (millis() - bSwrAt) < 3000 && bSwr < sFrom;
+  if (!active) { if (bCont) { M5.Speaker.stop(); bCont = false; } return; }
+  if (bSwr < sCont) { if (!bCont) { M5.Speaker.tone(1900, UINT32_MAX); bCont = true; } return; }
+  if (bCont) { M5.Speaker.stop(); bCont = false; }
+  float t = constrain((sFrom - bSwr) / (sFrom - sCont), 0.0f, 1.0f);
+  uint32_t period = 70 + (uint32_t)(830.0f * powf(1.0f - t, 1.6f));   // 900 .. 70 ms
+  if (millis() - bLastBeep >= period) {
+    bLastBeep = millis();
+    M5.Speaker.tone(900 + 900 * t, period > 120 ? 60 : period / 2);
+  }
+}
+
 // ---------------------------------------------------------------- azioni della UI
+static void beepChanged() { if (uiOnBeepSave) uiOnBeepSave(); }
+
 static void uiHandle(int id) {
   uiDirty = true;
-  if (id >= B_TAB && id < B_TAB + 5) { uiMenu = id - B_TAB; kpTarget = 0; uiNote = ""; return; }
+  if (id >= B_TAB && id < B_TAB + N_TABS) {
+    uiMenu = id - B_TAB; kpTarget = 0; txTarget = 0; uiNote = "";
+    if (uiMenu == 5) { setSsid = apSsid; setPass = apPass; }
+    return;
+  }
+  // tastiera a schermo
+  if (id >= B_TX && id < B_TX + 128) {
+    if (txBuf.length() < (txTarget == 1 ? 31u : 63u)) txBuf += (char)(id - B_TX);
+    if (txShift) txShift = false;
+    return;
+  }
   switch (id) {
-    case B_MENU:  uiMenu = (uiMenu >= 0) ? -1 : 0; kpTarget = 0; uiNote = ""; return;
-    case B_CLOSE: uiMenu = -1; kpTarget = 0; uiNote = ""; return;
+    case B_TXSHIFT: txShift = !txShift; return;
+    case B_TXSPACE: if (txBuf.length() < (txTarget == 1 ? 31u : 63u)) txBuf += ' '; return;
+    case B_TXBS:    if (txBuf.length()) txBuf.remove(txBuf.length() - 1); return;
+    case B_TXESC:   txTarget = 0; return;
+    case B_TXOK:
+      if (txTarget == 1) {
+        String t = txBuf; t.trim();
+        if (t.length() < 1 || t.length() > 31) { uiNote = TR("Nome rete: da 1 a 31 caratteri", "Network name: 1 to 31 characters"); return; }
+        setSsid = t;
+      } else {
+        if (txBuf.length() > 0 && (txBuf.length() < 8 || txBuf.length() > 63)) { uiNote = TR("Password: 8-63 caratteri oppure vuota", "Password: 8-63 characters or empty"); return; }
+        setPass = txBuf;
+      }
+      txTarget = 0; uiNote = TR("Premi Salva e riavvia per usarla", "Press Save and restart to apply it"); return;
+    case B_SETSSID: txTarget = 1; txBuf = setSsid; txShift = false; uiNote = ""; return;
+    case B_SETPASS: txTarget = 2; txBuf = setPass; txShift = false; uiNote = ""; return;
+    case B_SETDEF:
+      setSsid = AP_SSID_DEF; setPass = AP_PASS_DEF; beepFrom = 30; beepCont = 12; beepChanged();
+      uiNote = TR("Predefiniti pronti: premi Salva e riavvia", "Defaults ready: press Save and restart"); return;
+    case B_SETSAVE:
+      if (setSsid == apSsid && setPass == apPass) { uiNote = TR("Nessuna modifica alla rete", "No network changes"); return; }
+      if (uiOnNetSave) uiOnNetSave();
+      return;
+    case B_BEEP:   beepOn = !beepOn; if (beepOn) beepTest(); beepChanged(); return;
+    case B_VOLM:   beepVol = max(1, beepVol - 1); beepTest(); beepChanged(); return;
+    case B_VOLP:   beepVol = min(10, beepVol + 1); beepTest(); beepChanged(); return;
+    case B_BFROMM: if (beepFrom > 15) beepFrom--; if (beepCont >= beepFrom) beepCont = beepFrom - 1; beepChanged(); return;
+    case B_BFROMP: if (beepFrom < 99) beepFrom++; beepChanged(); return;
+    case B_BCONTM: if (beepCont > 10) beepCont--; beepChanged(); return;
+    case B_BCONTP: if (beepCont + 1 < beepFrom) beepCont++; beepChanged(); return;
+    case 0: return;                                   // etichette senza azione
+  }
+  switch (id) {
+    case B_MENU:  uiMenu = (uiMenu >= 0) ? -1 : 0; kpTarget = 0; txTarget = 0; uiNote = ""; return;
+    case B_CLOSE: uiMenu = -1; kpTarget = 0; txTarget = 0; uiNote = ""; return;
     case B_VIEW:  uiView = (uiView + 1) % 4; return;
     case B_EDSTART: kpTarget = 1; kpBuf = ""; return;
     case B_EDSTOP:  kpTarget = 2; kpBuf = ""; return;
